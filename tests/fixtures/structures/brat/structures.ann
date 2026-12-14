@@ -1,0 +1,8 @@
+T1	ORG 0 18	Bệnh viện Bạch Mai
+T2	PER 10 18	Bạch Mai
+T3	LOC 21 27	Hà Nội
+T4	SYMPTOM 48 51;55 65	sốt ho kéo dài
+T5	MISC 15 23	Mai ở Hà
+A1	Negated T4
+A2	Certainty T3 High
+R1	LOCATED_IN Arg1:T1 Arg2:T3

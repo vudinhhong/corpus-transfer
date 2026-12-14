@@ -1,0 +1,6 @@
+T1	PER 2 18	Nguyễn Văn An
+T2	ORG 25 30	VinAI
+T3	PER 35 48	Trần Thị Bình
+T4	LOC 62 69	Đà Nẵng
+R1	WORKS_FOR Arg1:T1 Arg2:T2
+R2	LIVES_IN Arg1:T3 Arg2:T4

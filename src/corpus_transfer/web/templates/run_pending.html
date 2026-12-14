@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, job_card, csrf_field, modal, format_select, file_drop %}
+{% block title %}{{ row.name }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="/">Runs</a> {{ icon("chevron") }} <span>{{ row.name }}</span></div>
+<div class="page-head"><div><h1>{{ row.name }}</h1>
+  <div class="meta"><span class="fmt">{{ source_title }} {{ icon("arrow-right") }} {{ target_title }}</span><span class="chip">{{ row.id }}</span></div>
+  {% if row.note %}<p class="sub run-note">{{ row.note }}</p>{% endif %}</div></div>
+{% if job %}
+<div style="max-width:760px">
+{{ job_card(job, "reload", big=true, csrf=csrf) }}
+<p class="muted">You can leave this page; the task keeps running on the server and its progress is kept.</p>
+</div>
+{% else %}
+<div class="card"><div class="empty">
+  <div class="empty-icon" style="background:var(--danger-soft);color:var(--danger)">{{ icon("alert") }}</div>
+  <div class="empty-title">The source could not be inspected</div>
+  <div class="empty-text">{% if recent %}{{ recent[0].error or recent[0].status }}{% endif %}</div>
+  <div class="btn-row">
+    {% if recent and recent[0].status == 'failed' %}
+    <form method="post" action="/jobs/{{ recent[0].id }}/retry">{{ csrf_field(csrf) }}
+      <button class="btn btn-primary" type="submit">{{ icon("refresh") }} Retry</button></form>
+    {% endif %}
+    <button class="btn btn-secondary" type="button" data-modal="retarget">{{ icon("target") }} Change target</button>
+    <form method="post" action="/runs/{{ row.id }}/delete" data-confirm="Delete the run “{{ row.name }}”?">{{ csrf_field(csrf) }}
+      <button class="btn btn-danger" type="submit">{{ icon("trash") }} Delete this run</button></form>
+  </div>
+</div></div>
+
+{% call modal("retarget", "Change the target", "target", "The source is inspected again for the new target.") %}
+<form method="post" action="/runs/{{ row.id }}/retarget" enctype="multipart/form-data" data-upload>{{ csrf_field(csrf) }}
+  <div class="modal-body">
+    <div class="field"><label for="rt-format">Target format</label>
+      {{ format_select("target_format", format_groups, row.target_format, "rt-format", "", "rt-schema-hint") }}</div>
+    {{ file_drop("target_schema", "Target schema", "", hint_id="rt-schema-hint") }}
+    <label class="check"><input type="checkbox" name="keep_schema" value="1" checked> Keep the current target schema when no new one is uploaded</label>
+    <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("search") }} Inspect again</button></div>
+</form>
+{% endcall %}
+{% endif %}
+{% endblock %}

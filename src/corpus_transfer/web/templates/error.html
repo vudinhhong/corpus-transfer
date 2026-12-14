@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}{{ {404: "Not found", 409: "Please wait", 403: "Not allowed"}.get(code, "Error") }}{% endblock %}
+{% block body %}<div class="card">{% include "_error_box.html" %}</div>{% endblock %}
+{% block public %}<div class="auth-card">{% include "_error_box.html" %}</div>{% endblock %}

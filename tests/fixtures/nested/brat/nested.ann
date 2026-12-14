@@ -1,0 +1,9 @@
+T1	ORG 0 18	Bệnh viện Bạch Mai
+T2	PER 10 18	Bạch Mai
+T3	LOC 21 27	Hà Nội
+T4	MISC 15 23	Mai ở Hà
+T5	LOC 53 60	Đà Nẵng
+A1	Certainty T3 High
+A2	Certainty T5 Low
+R1	LOCATED_IN Arg1:T1 Arg2:T3
+R2	LOCATED_IN Arg1:T2 Arg2:T3

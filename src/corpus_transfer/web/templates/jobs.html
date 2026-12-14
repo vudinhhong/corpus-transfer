@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, job_badge, empty, csrf_field %}
+{% block title %}Tasks{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Tasks</h1>
+  <p class="sub">Long steps run in the background{% if queue_mode == 'redis' %} on separate worker processes{% endif %}. This list updates by itself while tasks run; a worker that stops responding is detected and its task is marked failed so you can retry it.</p></div></div>
+{% if not workers_online and jobs and jobs|selectattr("status", "equalto", "queued")|list %}
+<div class="alert alert-warning">{{ icon("alert") }}<div class="grow"><b>No worker is online right now</b>Queued tasks start as soon as a worker is back.</div></div>
+{% endif %}
+<div class="card">
+  {% if jobs %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Task</th><th>Run</th><th>Status</th><th class="hide-sm">Progress</th><th class="num">Duration</th><th>Detail</th><th class="hide-sm">Started</th><th></th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+    <tr {% if not j.done %}data-job="{{ j.id }}" data-done="reload"{% endif %}>
+      <td class="nowrap"><a class="row-link" href="/jobs/{{ j.id }}">{{ j.label }}</a></td>
+      <td>{% if j.run_id %}<a href="/runs/{{ j.run_id }}">{{ j.run_name or j.run_id }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ job_badge(j.status) }}</td>
+      <td class="hide-sm" style="min-width:120px">{% if not j.done %}<div class="progress progress-sm {% if j.progress is not none %}determinate{% endif %}"><i {% if j.progress is not none %}style="width:{{ (j.progress * 100)|round }}%"{% endif %}></i></div>{% elif j.status == 'done' %}<span class="muted">100%</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num el">{{ j.elapsed_s }} s</td>
+      <td class="{{ 'job-error' if j.error else 'text-2' }}"><span class="sg er-inline">{{ j.error or j.stage }}</span></td>
+      <td class="muted nowrap hide-sm">{{ j.created }}</td>
+      <td class="actions-cell">
+        {% if not j.done %}<form method="post" action="/jobs/{{ j.id }}/cancel" data-confirm="Cancel this task?">{{ csrf_field(csrf) }}<button class="btn btn-ghost btn-sm" type="submit" title="Cancel" aria-label="Cancel">{{ icon("stop") }}</button></form>
+        {% elif j.status == 'failed' %}<form method="post" action="/jobs/{{ j.id }}/retry">{{ csrf_field(csrf) }}<button class="btn btn-ghost btn-sm" type="submit" title="Retry" aria-label="Retry">{{ icon("refresh") }}</button></form>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  {% call empty("activity", "No tasks yet", "Inspecting, converting, verifying and LLM suggestions appear here while they run.") %}{% endcall %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, run_badge, job_badge, empty, file_drop, csrf_field, modal, format_select %}
+{% block title %}Runs{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Runs</h1>
+    <p class="sub">Each run moves one corpus to one annotation tool: inspect the source, review the label mapping, export the import package, then verify the tool's own export.</p>
+  </div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-modal="new-run">{{ icon("plus") }} New run</button></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-icon">{{ icon("runs") }}</span><div><div class="stat-value">{{ stats.runs }}</div><div class="stat-label">Runs</div></div></div>
+  <div class="stat"><span class="stat-icon success">{{ icon("shield") }}</span><div><div class="stat-value">{{ stats.verified }}</div><div class="stat-label">Verified after import</div></div></div>
+  <div class="stat"><span class="stat-icon warning">{{ icon("alert") }}</span><div><div class="stat-value">{{ stats.attention }}</div><div class="stat-label">Need your attention</div></div></div>
+  <div class="stat"><span class="stat-icon info">{{ icon("activity") }}</span><div><div class="stat-value">{{ stats.active }}</div><div class="stat-label">Tasks running</div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Your runs</h2><div class="desc">Only you can see these runs.</div></div></div>
+  {% if runs %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Run</th><th class="hide-sm">Transfer</th><th>Status</th><th class="hide-sm">Annotations</th><th class="num hide-sm">Blocking</th><th class="hide-sm">Created</th><th></th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+    <tr>
+      <td><a class="row-link" href="/runs/{{ r.id }}">{{ r.name }}</a><span class="sub-id">{{ r.id }}</span></td>
+      <td class="nowrap hide-sm"><span class="fmt" title="{{ r.source_format }} → {{ r.target_format }}">{{ r.source_title }} {{ icon("arrow-right") }} {{ r.target_title }}</span></td>
+      <td>{% if r.job %}<span data-job="{{ r.job.id }}" data-done="reload">{{ run_badge(r.state) }}</span>{% else %}{{ run_badge(r.state) }}{% endif %}</td>
+      <td class="text-2 nowrap hide-sm">{% set a = r.summary.get('annotations_by_status', {}) %}{% if a and a.values()|sum %}{{ a.values()|sum }} total{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num hide-sm">{% set b = r.summary.get('blocking') %}{% if b %}<span class="badge badge-danger">{{ b }}</span>{% elif b == 0 %}<span class="muted">0</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="muted nowrap hide-sm">{{ r.created }}</td>
+      <td class="actions-cell"><a class="btn btn-ghost btn-sm" href="/runs/{{ r.id }}" aria-label="Open">{{ icon("chevron") }}</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  {% call empty("runs", "No runs yet", "Start with a corpus: upload it, or save it once in Datasets and reuse it.") %}
+    <button class="btn btn-primary" type="button" data-modal="new-run">{{ icon("plus") }} New run</button>{% endcall %}
+  {% endif %}
+</div>
+
+{% call modal("new-run", "New run", "plus", "Inspection runs in the background: you can close this window while it works.", "lg", open_new) %}
+<form method="post" action="/runs" enctype="multipart/form-data" data-upload>
+  {{ csrf_field(csrf) }}
+  <div class="modal-body">
+    <div class="form-row">
+      <div class="field"><label for="run-name">Run name <span class="muted">(optional)</span></label>
+        <input id="run-name" type="text" name="name" placeholder="e.g. NER corpus → Label Studio" maxlength="200"></div>
+      <div class="field"><label for="run-note">Note <span class="muted">(optional)</span></label>
+        <input id="run-note" type="text" name="note" placeholder="purpose, ticket, version…" maxlength="2000"></div>
+    </div>
+    <div class="flow">
+      <div class="flow-col">
+        <h3>Source</h3>
+        <div class="segmented" data-segmented role="radiogroup" aria-label="Source">
+          <label><input type="radio" name="_src" value="dataset" {% if datasets %}checked{% endif %}><span>{{ icon("database") }} My dataset</span></label>
+          <label><input type="radio" name="_src" value="upload" {% if not datasets %}checked{% endif %}><span>{{ icon("upload") }} Upload</span></label>
+        </div>
+        <div data-pane="dataset">
+          {% if datasets %}
+          <div class="field"><label for="ds">Dataset</label>
+            <select id="ds" name="dataset_id">{% for d in datasets %}<option value="{{ d.id }}">{{ d.name }} · {{ d.format_title }}{% if d.has_schema %} · with schema{% endif %}</option>{% endfor %}</select>
+            <span class="hint">The run works on its own copy. <a href="/datasets">Manage datasets</a></span></div>
+          {% else %}
+          <div class="alert alert-info">{{ icon("info") }}<div class="grow">You have no saved dataset. <a href="/datasets?new=1">Add one</a> to reuse it across runs, or switch to Upload.</div></div>
+          {% endif %}
+        </div>
+        <div data-pane="upload">
+          <div class="field"><label for="sf">Source format</label>
+            {{ format_select("source_format", format_groups, "brat", "sf", "sf-hint", "sf-schema-hint") }}
+            <span class="hint">Not listed? <a href="/formats">Define your own format</a>.</span></div>
+          {{ file_drop("source", "Corpus", "", hint_id="sf-hint") }}
+          {{ file_drop("source_schema", "Source schema (optional)", "", hint_id="sf-schema-hint") }}
+        </div>
+      </div>
+      <div class="flow-arrow">{{ icon("arrow-right") }}</div>
+      <div class="flow-col">
+        <h3>Target</h3>
+        <div class="field"><label for="tf">Target format</label>
+          {{ format_select("target_format", format_groups, "labelstudio", "tf", "", "tf-schema-hint") }}</div>
+        {{ file_drop("target_schema", "Target schema", "", hint_id="tf-schema-hint") }}
+      </div>
+    </div>
+    <div class="upload-status"><div class="row"><span class="up-text">Uploading…</span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
+  </div>
+  <div class="modal-foot"><span class="muted grow">Reads the corpus, drafts a mapping and checks the source.</span>
+    <button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    <button class="btn btn-primary" type="submit">{{ icon("search") }} Inspect source</button></div>
+</form>
+{% endcall %}
+{% endblock %}

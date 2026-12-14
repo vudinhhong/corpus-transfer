@@ -1,0 +1,99 @@
+{# Shared UI pieces. Import with: {% from "_macros.html" import icon, badge, status_badge, empty %} #}
+
+{% macro icon(name, cls="") -%}
+<svg class="ic {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro badge(text, tone="neutral", dot=false) -%}
+<span class="badge badge-{{ tone }}">{% if dot %}<span class="dot"></span>{% endif %}{{ text }}</span>
+{%- endmacro %}
+
+{# Job status -> badge. `st` is queued|running|done|failed. Adds .st so live polling can update it. #}
+{% macro job_badge(st) -%}
+{% set tone = {"queued": "info", "running": "info", "done": "success", "failed": "danger"}.get(st, "neutral") %}
+<span class="badge badge-{{ tone }} st" data-status="{{ st }}">{% if st in ("queued", "running") %}<span class="spinner"></span>{% else %}<span class="dot"></span>{% endif %}<span class="st-text">{{ st }}</span></span>
+{%- endmacro %}
+
+{# Run state (computed by the server, see app._run_state) -> badge #}
+{% macro run_badge(state) -%}
+<span class="badge badge-{{ state.tone }}">{% if state.busy %}<span class="spinner"></span>{% else %}<span class="dot"></span>{% endif %}{{ state.label }}</span>
+{%- endmacro %}
+
+{% macro empty(icon_name, title, text="") -%}
+<div class="empty">
+  <div class="empty-icon">{{ icon(icon_name) }}</div>
+  <div class="empty-title">{{ title }}</div>
+  {% if text %}<div class="empty-text">{{ text }}</div>{% endif %}
+  {{ caller() if caller else "" }}
+</div>
+{%- endmacro %}
+
+{% macro file_drop(name, label, hint="", required=false, accept="", hint_id="") -%}
+<div class="field">
+  <span class="label">{{ label }}</span>
+  <div class="file-drop-wrap">
+    <label class="file-drop">
+      <input type="file" name="{{ name }}" {% if required %}required{% endif %} {% if accept %}accept="{{ accept }}"{% endif %}>
+      {{ icon("upload", "file-drop-icon") }}
+      <span class="file-drop-text"><b>Choose a file</b> or drag it here</span>
+      <span class="file-drop-name"></span>
+    </label>
+    <button type="button" class="file-drop-clear" title="Remove this file" aria-label="Remove the selected file">{{ icon("x") }}</button>
+  </div>
+  {% if hint or hint_id %}<span class="hint" {% if hint_id %}id="{{ hint_id }}"{% endif %}>{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro csrf_field(token) -%}<input type="hidden" name="csrf" value="{{ token }}">{%- endmacro %}
+
+{# Live task box: refreshed from /jobs/<id>.json by app.js. done = "go" | "reload" #}
+{% macro job_card(job, done="reload", big=false, csrf="") -%}
+<div class="job-card {% if big %}job-card-big{% endif %} {{ 'is-failed' if job.status == 'failed' }}" {% if job.status in ("queued", "running") %}data-job="{{ job.id }}" data-done="{{ done }}"{% endif %} aria-live="polite">
+  <div class="job-head">
+    <span class="job-kind">{{ icon("activity") }} {{ job.label or job.kind }}</span>
+    {{ job_badge(job.status) }}
+    <span class="job-time">{{ icon("clock") }} <span class="el">{{ job.elapsed_s }} s</span></span>
+    {% if csrf and job.status in ("queued", "running") %}
+    <form class="job-cancel" method="post" action="/jobs/{{ job.id }}/cancel" data-confirm="Cancel this task? Files already written by earlier steps stay as they are.">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-ghost btn-sm" type="submit">{{ icon("stop") }} Cancel</button></form>
+    {% endif %}
+  </div>
+  <div class="job-stage sg">{{ job.stage }}</div>
+  {% if job.status in ("queued", "running") %}
+  <div class="progress {% if job.progress is not none %}determinate{% endif %}"><i {% if job.progress is not none %}style="width:{{ (job.progress * 100)|round }}%"{% endif %}></i></div>
+  <div class="job-meta">
+    <span class="pct">{% if job.progress is not none %}{{ (job.progress * 100)|round|int }}%{% endif %}</span>
+    <span class="qpos">{% if job.status == "queued" and job.queue_position %}Position {{ job.queue_position }} in the queue{% endif %}</span>
+    <span class="hb">{% if job.heartbeat_s is not none %}{{ icon("heart") }} worker alive · last signal {{ job.heartbeat_s|round|int }} s ago{% endif %}</span>
+  </div>
+  <noscript><meta http-equiv="refresh" content="3"></noscript>
+  {% endif %}
+  <div class="job-error er">{{ job.error or "" }}</div>
+  {% if csrf and job.status == "failed" %}
+  <form class="job-retry" method="post" action="/jobs/{{ job.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-secondary btn-sm" type="submit">{{ icon("refresh") }} Retry</button></form>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# Modal dialog. Open with any element carrying data-modal="<id>"; open on load with open=true (e.g. after a form error). #}
+{% macro modal(id, title, icon_name="", desc="", size="", open=false) -%}
+<dialog class="modal {{ 'modal-' ~ size if size }}" id="{{ id }}" aria-labelledby="{{ id }}-heading" {% if open %}data-open{% endif %}>
+  <div class="modal-head">
+    <div><h2 id="{{ id }}-heading">{% if icon_name %}{{ icon(icon_name) }} {% endif %}{{ title }}</h2>{% if desc %}<div class="desc">{{ desc }}</div>{% endif %}</div>
+    <button class="icon-btn modal-x" type="button" data-close aria-label="Close">{{ icon("x") }}</button>
+  </div>
+  {{ caller() }}
+</dialog>
+{%- endmacro %}
+
+{# Format picker grouped by Built-in / System / Mine. `groups` comes from the server (format_ctx). #}
+{% macro format_select(name, groups, selected="", id="", hint_target="", schema_target="") -%}
+<select name="{{ name }}" {% if id %}id="{{ id }}"{% endif %} data-format-select {% if hint_target %}data-hint="{{ hint_target }}"{% endif %} {% if schema_target %}data-schema-hint="{{ schema_target }}"{% endif %}>
+  {% for group, items in groups.items() %}
+  <optgroup label="{{ {'Built-in': 'Built-in formats', 'System': 'System formats (administrator)', 'Mine': 'My formats'}.get(group, group) }}">
+    {% for f in items %}<option value="{{ f.ref }}" {% if f.ref == selected %}selected{% endif %}>{{ f.title }}{% if group != 'Built-in' %} · {{ f.family }}{% endif %}</option>{% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>
+{%- endmacro %}

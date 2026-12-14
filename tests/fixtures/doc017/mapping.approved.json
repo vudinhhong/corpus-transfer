@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "span_rules": [
+    {"source_label": "PER", "target_label": "PERSON", "action": "rename"},
+    {"source_label": "ORG", "target_label": "ORGANIZATION", "action": "rename"},
+    {"source_label": "LOC", "target_label": "LOCATION", "action": "rename"}
+  ],
+  "relation_rules": [
+    {"source_label": "WORKS_FOR", "target_label": "EMPLOYS", "action": "rename_and_swap"},
+    {"source_label": "AFFILIATED_WITH", "action": "manual_review"}
+  ]
+}

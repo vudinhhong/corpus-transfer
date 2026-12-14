@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, csrf_field, modal %}
+{% block title %}Accounts{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Accounts</h1>
+  <p class="sub">Administrators manage accounts only: they cannot open other users' datasets, runs, tasks or LLM settings. Deleting an account deletes all of its data.</p></div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-modal="create">{{ icon("plus") }} New account</button></div></div>
+{% if msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ msg }}</div></div>{% endif %}
+{% if error and not open_new %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ error }}</div></div>{% endif %}
+
+<div class="card">
+  <div><table class="table">
+    <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for row in users %}{% set u = row.u %}
+    <tr>
+      <td><span style="display:flex;align-items:center;gap:10px"><span class="avatar" style="background:#e0e7ff;color:#3056d3">{{ u.username[:2] }}</span>
+        <span><span class="row-link">{{ u.username }}</span>{% if u.id == user.id %} <span class="muted">(you)</span>{% endif %}</span></span></td>
+      <td>{% if u.is_admin %}{{ badge("Administrator", "primary") }}{% else %}{{ badge("User") }}{% endif %}</td>
+      <td>{% if u.disabled %}{{ badge("Disabled", "danger", true) }}{% else %}{{ badge("Active", "success", true) }}{% endif %}</td>
+      <td class="muted nowrap">{{ row.created }}</td>
+      <td class="actions-cell">
+        {% if u.id != user.id %}
+        <details class="menu">
+          <summary class="btn btn-ghost btn-sm" aria-label="Actions for {{ u.username }}">{{ icon("more") }}</summary>
+          <div class="menu-panel">
+            <form method="post" action="/admin/users/{{ u.id }}/{{ 'enable' if u.disabled else 'disable' }}">{{ csrf_field(csrf) }}
+              <button class="menu-item" type="submit">{{ icon("lock") }} {{ 'Enable account' if u.disabled else 'Disable account' }}</button></form>
+            <form method="post" action="/admin/users/{{ u.id }}/{{ 'revoke-admin' if u.is_admin else 'grant-admin' }}">{{ csrf_field(csrf) }}
+              <button class="menu-item" type="submit">{{ icon("users") }} {{ 'Remove administrator role' if u.is_admin else 'Make administrator' }}</button></form>
+            <div class="menu-sep"></div>
+            <button class="menu-item" type="button" data-modal="pw-{{ u.id }}">{{ icon("key") }} Reset password…</button>
+            <div class="menu-sep"></div>
+            <form method="post" action="/admin/users/{{ u.id }}/delete" data-confirm="Delete {{ u.username }} and ALL of their data? This cannot be undone.">{{ csrf_field(csrf) }}
+              <button class="menu-item danger" type="submit">{{ icon("trash") }} Delete account and data</button></form>
+          </div>
+        </details>
+        {% else %}<a class="btn btn-ghost btn-sm" href="/settings">Your settings</a>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% for row in users %}{% set u = row.u %}{% if u.id != user.id %}
+{% call modal("pw-" ~ u.id, "Reset the password of " ~ u.username, "key", "The user is signed out everywhere and must use the new password.", "sm") %}
+<form method="post" action="/admin/users/{{ u.id }}/reset-password">{{ csrf_field(csrf) }}
+  <div class="modal-body"><div class="field"><label for="pw-in-{{ u.id }}">New password</label>
+    <input id="pw-in-{{ u.id }}" type="password" name="password" minlength="10" required autocomplete="new-password"><span class="hint">At least 10 characters.</span></div></div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Reset password</button></div>
+</form>
+{% endcall %}
+{% endif %}{% endfor %}
+
+{% call modal("create", "New account", "plus", "Give the user their initial password; they can change it in Settings.", "", open_new) %}
+<form method="post" action="/admin/users">{{ csrf_field(csrf) }}
+  <div class="modal-body">
+    {% if error and open_new %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ error }}</div></div>{% endif %}
+    <div class="form-row">
+      <div class="field"><label for="nu">User name</label><input id="nu" type="text" name="username" value="{{ draft_name or '' }}" required autocomplete="off"><span class="hint">3–64 characters: letters, digits, . _ @ -</span></div>
+      <div class="field"><label for="npw">Initial password</label><input id="npw" type="password" name="password" autocomplete="new-password" required minlength="10"><span class="hint">At least 10 characters.</span></div>
+    </div>
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> Administrator (manages accounts, system formats and system health)</label>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Create account</button></div>
+</form>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, csrf_field %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Settings</h1><p class="sub">Settings of <b>{{ user.username }}</b>. Nothing here is visible to other users or administrators.</p></div></div>
+{% if msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ msg }}</div></div>{% endif %}
+{% if error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ error }}</div></div>{% endif %}
+
+<div class="grid grid-2" style="align-items:start">
+<form class="card" method="post" action="/settings/llm">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("sparkles") }} LLM for mapping suggestions</h2>
+    <div class="desc">Used only for your own suggestion tasks.</div></div>
+    {% if llm %}{{ badge("configured", "success", true) }}{% else %}{{ badge("not configured", "neutral", true) }}{% endif %}</div>
+  <div class="card-body">
+    <div class="field"><label for="bu">Endpoint (base URL)</label><input id="bu" type="url" name="base_url" value="{{ llm.base_url if llm else '' }}" placeholder="https://api.example.com/v1" required>
+      <span class="hint">Any OpenAI-compatible <code>/chat/completions</code> API.{% if not allow_private %} Addresses on private or local networks are refused by this server.{% endif %}</span></div>
+    <div class="field"><label for="md">Model</label><input id="md" type="text" name="model" value="{{ llm.model if llm else '' }}" placeholder="e.g. gpt-4o-mini, llama3.1:8b" required></div>
+    <div class="field"><label for="ak">API key {% if llm and llm.has_key %}{{ badge("stored, encrypted", "success") }}{% endif %}</label>
+      <div class="input-icon">{{ icon("key") }}<input id="ak" type="password" name="api_key" autocomplete="off" placeholder="{{ 'leave empty to keep the stored key' if llm and llm.has_key else 'optional' }}"></div>
+      {% if llm and llm.has_key %}<label class="check" style="margin-top:6px"><input type="checkbox" name="keep_key" value="1" checked> Keep the stored key when this field is empty</label>{% endif %}
+      <span class="hint">Stored encrypted; never shown again.</span></div>
+    <div class="alert alert-info" style="margin:0">{{ icon("lock") }}<div class="grow">Only label names, label descriptions and the guideline you attach are sent. Corpus text is never sent.</div></div>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save LLM settings</button></div>
+</form>
+
+<div>
+<form class="card" method="post" action="/settings/password">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("lock") }} Password</h2><div class="desc">Changing it signs out your other sessions.</div></div></div>
+  <div class="card-body">
+    <div class="field"><label for="cp">Current password</label><input id="cp" type="password" name="current" autocomplete="current-password" required></div>
+    <div class="field"><label for="np">New password</label><input id="np" type="password" name="new" autocomplete="new-password" required minlength="10"><span class="hint">At least 10 characters.</span></div>
+    <div class="field"><label for="np2">Repeat the new password</label><input id="np2" type="password" name="new2" autocomplete="new-password" required></div>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Change password</button></div>
+</form>
+{% if llm %}
+<div class="card danger-zone"><div class="card-head"><div><h2>Remove LLM settings</h2><div class="desc">Deletes your endpoint, model and stored key.</div></div>
+  <form method="post" action="/settings/llm/clear" data-confirm="Remove your LLM settings and the stored key?">{{ csrf_field(csrf) }}<button class="btn btn-danger" type="submit">{{ icon("trash") }} Remove</button></form></div></div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

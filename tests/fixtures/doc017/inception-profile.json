@@ -1,0 +1,8 @@
+{
+  "span_type": "de.tudarmstadt.ukp.dkpro.core.api.ner.type.NamedEntity",
+  "span_feature": "value",
+  "relation_type": "webanno.custom.Relation",
+  "relation_feature": "label",
+  "span_labels": ["PERSON", "ORGANIZATION", "LOCATION"],
+  "relation_labels": ["EMPLOYS"]
+}

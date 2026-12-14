@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, csrf_field, modal, empty %}
+{% block title %}{{ 'System formats' if system else 'Formats' }}{% endblock %}
+
+{% macro editor(id, d, title, open=false) %}
+{% call modal(id, title, "format", "A format is a built-in reader/writer plus fixed options. Runs copy the options, so later edits never change an existing run.", "lg", open) %}
+<form method="post" action="{{ fmt_action }}" enctype="multipart/form-data">{{ csrf_field(csrf) }}
+  <input type="hidden" name="old_key" value="{{ d.old_key if d.old_key is defined else (d.key if d.id is defined else '') }}">
+  <div class="modal-body">
+    {% if open and error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ error }}</div></div>{% endif %}
+    {% if open and test %}
+    <div class="test-result">
+      <div class="test-head">{{ icon("check" if not test.issue_count else "alert") }} <b>Sample read:</b>
+        {{ test.stats.documents }} document(s), {{ test.stats.spans }} span(s), {{ test.stats.relations }} relation(s){% if test.issue_count %}, <span class="warn-text">{{ test.issue_count }} issue(s)</span>{% endif %}</div>
+      {% if test.span_labels or test.relation_labels %}<div class="chips">{% for l, n in test.span_labels %}<span class="chip">{{ l }} · {{ n }}</span>{% endfor %}{% for l, n in test.relation_labels %}<span class="chip chip-rel">{{ l }} · {{ n }}</span>{% endfor %}</div>{% endif %}
+      {% if test.issues %}<ul class="test-issues">{% for i in test.issues %}<li><span class="badge badge-{{ 'danger' if i.severity == 'blocking' else 'warning' }}">{{ i.code }}</span> {{ i.message }} {% if i.where %}<span class="muted">({{ i.where }})</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% if test.preview %}<div class="test-preview"><span class="label">First document · {{ test.preview.id }}</span><pre>{{ test.preview.text }}</pre>
+        {% if test.preview.spans %}<div class="chips">{% for sp in test.preview.spans %}<span class="chip">{{ sp.label }}: “{{ sp.text }}”</span>{% endfor %}</div>{% endif %}</div>{% endif %}
+    </div>
+    {% endif %}
+    <div class="form-row">
+      <div class="field"><label for="{{ id }}-title">Title</label><input id="{{ id }}-title" type="text" name="title" value="{{ d.title or '' }}" required maxlength="120" placeholder="e.g. CoNLL-2003 (4 columns)"></div>
+      <div class="field"><label for="{{ id }}-key">Key</label>
+        <div class="input-prefix"><span>{{ 'sys:' if system else 'my:' }}</span><input id="{{ id }}-key" type="text" name="key" value="{{ d.key or '' }}" required pattern="[a-z0-9][a-z0-9._\-]{1,39}" maxlength="40" placeholder="conll2003"></div>
+        <span class="hint">Lower-case letters, digits, . _ - ; stored with datasets and runs.</span></div>
+    </div>
+    <div class="field"><label for="{{ id }}-desc">Description <span class="muted">(optional)</span></label>
+      <input id="{{ id }}-desc" type="text" name="description" value="{{ d.description or '' }}" maxlength="1000" placeholder="where the data comes from, what the columns mean…"></div>
+    <div class="field"><label for="{{ id }}-base">Based on</label>
+      <select id="{{ id }}-base" name="base" data-base-switch>
+        {% for b in bases %}<option value="{{ b.name }}" {% if b.name == (d.base or 'json-spans') %}selected{% endif %}>{{ b.title }} ({{ b.name }})</option>{% endfor %}
+      </select>
+      <span class="hint">Pick the closest built-in format, then change only what differs. <b>Generic JSON spans</b> reads almost any JSON / JSONL layout; <b>CoNLL / BIO columns</b> any token-per-line file.</span></div>
+    {% for b in bases %}
+    <fieldset class="opt-pane" data-base-pane="{{ b.name }}">
+      <legend>{{ b.title }} options</legend>
+      <p class="hint">{{ b.description }}</p>
+      {% if b.options %}
+      <div class="opt-grid">
+        {% for o in b.options %}{% set val = (d.options or {}).get(o.key, '') if d.base == b.name else '' %}
+        <div class="field"><label for="{{ id }}-{{ b.name }}-{{ o.key }}"><code>{{ o.key }}</code></label>
+          <input id="{{ id }}-{{ b.name }}-{{ o.key }}" type="text" name="opt::{{ b.name }}::{{ o.key }}" value="{{ val if val != '' else o.default }}" placeholder="{{ o.default }}" maxlength="300">
+          <span class="hint">{{ o.help }}</span></div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="muted">This format has no options.</p>{% endif %}
+    </fieldset>
+    {% endfor %}
+    <fieldset class="opt-pane schema-pane">
+      <legend>Default schema <span class="muted">(optional)</span></legend>
+      <p class="hint">Saved with the format and used by every run that picks it without uploading a schema: e.g. the
+        labeling config of your Label Studio project (<i>Settings → Labeling Interface → Code</i>), a BRAT
+        <code>annotation.conf</code>, an INCEpTION profile, or a label list.</p>
+      {% for b in bases %}<p class="hint" data-base-pane="{{ b.name }}"><b>{{ b.title }}:</b> {{ b.schema_hint }}</p>{% endfor %}
+      <div class="field"><label for="{{ id }}-schema">Paste it here</label>
+        <textarea id="{{ id }}-schema" name="schema_text" rows="7" class="mono" spellcheck="false" placeholder="&lt;View&gt;…&lt;/View&gt;  ·  [entities] PER ORG  ·  PER&#10;ORG&#10;relation: works_at">{{ d.schema_text or '' }}</textarea>
+        <span class="hint">Leave empty for none. Checked with the base format when you save.</span></div>
+      <div class="field"><label for="{{ id }}-schema-file">…or upload the file <span class="muted">(replaces the text)</span></label>
+        <input id="{{ id }}-schema-file" type="file" name="schema_file" accept=".xml,.json,.conf,.txt"></div>
+    </fieldset>
+    <div class="test-box">
+      <div class="field"><label for="{{ id }}-sample">Try it on a sample <span class="muted">(optional, up to 20 MB, not stored)</span></label>
+        <input id="{{ id }}-sample" type="file" name="sample"></div>
+      <button class="btn btn-secondary" type="submit" formaction="{{ fmt_action }}/test" formnovalidate>{{ icon("search") }} Test with sample</button>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    <button class="btn btn-primary" type="submit">{{ icon("check") }} Save format</button></div>
+</form>
+{% endcall %}
+{% endmacro %}
+
+{% macro def_table(rows, prefix, editable) %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Format</th><th class="hide-sm">Based on</th><th class="hide-sm">Options</th><th class="hide-sm">Updated</th><th></th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+  <tr>
+    <td><span class="row-link">{{ d.title }}</span><span class="sub-id">{{ prefix }}:{{ d.key }}</span>{% if d.description %}<div class="text-2 small">{{ d.description }}</div>{% endif %}</td>
+    <td class="hide-sm">{{ badge(d.base, "primary") }}</td>
+    <td class="hide-sm">{% for k, v in d.options.items() %}<span class="chip">{{ k }}={{ v }}</span> {% else %}<span class="muted">defaults</span>{% endfor %}
+      {% if d.schema_text %}<span class="chip chip-rel" title="default schema">schema: {{ d.schema_name }}</span>{% endif %}</td>
+    <td class="muted nowrap hide-sm">{{ d.updated }}</td>
+    <td class="actions-cell">{% if editable %}
+      <button class="btn btn-ghost btn-sm" type="button" data-modal="edit-{{ d.key }}" title="Edit" aria-label="Edit {{ d.title }}">{{ icon("edit") }}</button>
+      <form method="post" action="{{ fmt_action }}/{{ d.key }}/delete" data-confirm="Delete the format “{{ d.title }}”? Datasets saved with it can no longer start runs; existing runs are not affected.">{{ csrf_field(csrf) }}
+        <button class="btn btn-ghost btn-sm" type="submit" title="Delete" aria-label="Delete {{ d.title }}">{{ icon("trash") }}</button></form>
+    {% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endmacro %}
+
+{% block body %}
+<div class="page-head"><div><h1>{{ 'System formats' if system else 'Formats' }}</h1>
+  <p class="sub">{% if system %}Formats defined here are offered to <b>every</b> user, next to the built-in ones. You can also hide built-in formats nobody should use.{% else %}You can use the built-in formats, the system formats of your administrator and your own. Your own formats are private to your account.{% endif %}</p></div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-modal="new-format">{{ icon("plus") }} New format</button></div></div>
+{% if msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ msg }}</div></div>{% endif %}
+{% if error and not draft %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ error }}</div></div>{% endif %}
+
+<div class="card">
+  <div class="card-head"><div><h2>{{ icon("format") }} {{ 'System formats' if system else 'My formats' }}</h2>
+    <div class="desc">{{ 'Visible to every user.' if system else 'Only you can see and use these.' }}</div></div></div>
+  {% if defs %}{{ def_table(defs, 'sys' if system else 'my', true) }}
+  {% else %}
+  {% call empty("format", "No format defined yet", "Define a format when your data is close to a built-in one but differs in field names, columns or offsets.") %}
+    <button class="btn btn-primary" type="button" data-modal="new-format">{{ icon("plus") }} New format</button>{% endcall %}
+  {% endif %}
+</div>
+
+{% if not system and system_defs %}
+<div class="card">
+  <div class="card-head"><div><h2>System formats</h2><div class="desc">Defined by your administrator; available to everyone.</div></div></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Format</th><th class="hide-sm">Based on</th><th class="hide-sm">Options</th></tr></thead>
+    <tbody>{% for f in system_defs %}<tr><td><span class="row-link">{{ f.title }}</span><span class="sub-id">{{ f.ref }}</span>{% if f.description %}<div class="text-2 small">{{ f.description }}</div>{% endif %}</td>
+      <td class="hide-sm">{{ badge(f.base, "primary") }}</td>
+      <td class="hide-sm">{% for k, v in f.options.items() %}<span class="chip">{{ k }}={{ v }}</span> {% else %}<span class="muted">defaults</span>{% endfor %}
+        {% if f.has_schema %}<span class="chip chip-rel">schema: {{ f.schema_name }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head"><div><h2>Built-in formats</h2><div class="desc">What each reader and writer keeps. Structures a writer cannot keep are reported and block the package; they are never dropped silently.</div></div></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Format</th><th class="hide-sm">Family</th><th>Keeps</th><th class="hide-sm">Offsets</th>{% if system %}<th>Status</th><th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for f in builtins %}
+    <tr class="{{ 'row-off' if not f.enabled }}">
+      <td><span class="row-link">{{ f.title }}</span><span class="sub-id">{{ f.ref }}</span><div class="text-2 small">{{ f.description }}</div></td>
+      <td class="hide-sm nowrap">{{ f.family }}</td>
+      <td class="feat-cell">{% for x in f.write %}<span class="chip">{{ x }}</span> {% endfor %}</td>
+      <td class="hide-sm nowrap">{{ f.offset_unit }}</td>
+      {% if system %}
+      <td>{% if f.enabled %}{{ badge("Offered", "success", true) }}{% else %}{{ badge("Hidden", "neutral", true) }}{% endif %}</td>
+      <td class="actions-cell"><form method="post" action="/admin/formats/builtin/{{ f.ref }}/{{ 'disable' if f.enabled else 'enable' }}">{{ csrf_field(csrf) }}
+        <button class="btn btn-secondary btn-sm" type="submit">{{ 'Hide' if f.enabled else 'Offer' }}</button></form></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% if draft %}
+{{ editor("draft-format", draft, "Edit format" if draft.old_key else "New format", true) }}
+{% endif %}
+{{ editor("new-format", {"base": "json-spans", "options": {}}, "New format") }}
+{% for d in defs %}{{ editor("edit-" ~ d.key, d, "Edit " ~ d.title) }}{% endfor %}
+{% endblock %}

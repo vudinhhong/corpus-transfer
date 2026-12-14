@@ -1,0 +1,12 @@
+<View>
+  <Text name="text" value="$text"/>
+  <Labels name="entities" toName="text">
+    <Label value="ORG"/><Label value="PER"/><Label value="LOC"/><Label value="MISC"/>
+  </Labels>
+  <Choices name="Certainty" toName="text" perRegion="true">
+    <Choice value="High"/><Choice value="Low"/>
+  </Choices>
+  <Relations>
+    <Relation value="LOCATED_IN"/>
+  </Relations>
+</View>

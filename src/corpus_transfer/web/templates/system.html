@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, empty %}
+{% block title %}System health{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>System health</h1>
+  <p class="sub">Task queue and workers. Only counts are shown here: tasks, runs and files stay private to their owners.</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="/admin/system">{{ icon("refresh") }} Refresh</a></div></div>
+
+{% if mode == 'local' %}
+<div class="alert alert-info">{{ icon("info") }}<div class="grow"><b>Single-process mode</b>Tasks run in threads of the web server. For several web workers (gunicorn) and separate task workers, set <code>CT_REDIS_URL</code> and start <code>corpus-transfer worker</code> (the Docker Compose file does both).</div></div>
+{% elif not backend_ok %}
+<div class="alert alert-danger">{{ icon("alert") }}<div class="grow"><b>Redis is not reachable</b>New tasks cannot be queued. {{ backend_error }}</div></div>
+{% elif not workers %}
+<div class="alert alert-danger">{{ icon("alert") }}<div class="grow"><b>No worker is online</b>Tasks wait in the queue. Start <code>corpus-transfer worker</code> (Compose service <code>worker</code>).</div></div>
+{% endif %}
+
+<div class="stats">
+  <div class="stat"><span class="stat-icon {{ 'success' if backend_ok else 'warning' }}">{{ icon("server") }}</span><div><div class="stat-value">{{ 'Redis' if mode == 'redis' else 'Local' }}</div><div class="stat-label">Queue back end{% if mode == 'redis' %} · {{ 'reachable' if backend_ok else 'down' }}{% endif %}</div></div></div>
+  <div class="stat"><span class="stat-icon info">{{ icon("activity") }}</span><div><div class="stat-value">{{ workers|length }}</div><div class="stat-label">Workers online</div></div></div>
+  <div class="stat"><span class="stat-icon warning">{{ icon("clock") }}</span><div><div class="stat-value">{{ queue_length if queue_length is not none else '—' }}</div><div class="stat-label">Tasks waiting</div></div></div>
+  <div class="stat"><span class="stat-icon">{{ icon("activity") }}</span><div><div class="stat-value">{{ running }}</div><div class="stat-label">Tasks running</div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>{{ icon("server") }} Workers</h2><div class="desc">Each worker refreshes a heartbeat every few seconds. A worker whose heartbeat expires is considered dead; its running tasks are marked failed with an explanation and its waiting tasks go back to the queue.</div></div></div>
+  {% if workers %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Worker</th><th>Kind</th><th class="num">Slots</th><th class="num">Busy</th><th class="num">Finished</th><th>Last heartbeat</th><th>State</th></tr></thead>
+    <tbody>{% for w in workers %}
+      <tr><td><span class="row-link">{{ w.name }}</span>{% if w.host %}<span class="sub-id">{{ w.host }} · pid {{ w.pid }}</span>{% endif %}</td>
+        <td>{{ 'process per task' if w.mode == 'process' else 'thread in web server' }}</td>
+        <td class="num">{{ w.slots }}</td><td class="num">{{ w.busy }}</td><td class="num">{{ w.done if w.done is defined else '—' }}</td>
+        <td>{{ w.age_s|round(1) }} s ago</td>
+        <td>{% if w.stopping %}{{ badge("Stopping", "warning", true) }}{% else %}{{ badge("Alive", "success", true) }}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% call empty("server", "No worker online", "Start a worker so queued tasks can run.") %}{% endcall %}
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Tasks by status</h2><div class="desc">All accounts together. Per-user limit: {{ per_user }} active task(s).</div></div></div>
+  <div class="card-body"><div class="kv">
+    {% for st in ["queued", "running", "done", "failed"] %}
+    <div><span class="k">{{ st|capitalize }} · last 24 h</span><span class="v">{{ counts_day.get(st, 0) }}</span></div>
+    {% endfor %}
+    <div><span class="k">All time</span><span class="v">{{ counts_now.values()|sum }}</span></div>
+  </div></div>
+</div>
+{% endblock %}

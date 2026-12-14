@@ -1,0 +1,8 @@
+{% from "_macros.html" import icon %}
+{% set heading = {404: "Not found", 409: "Please wait", 403: "Not allowed", 413: "File too large", 429: "Too many attempts"}.get(code, "Something went wrong") %}
+<div class="empty">
+  <div class="empty-icon">{{ icon("alert") }}</div>
+  <div class="empty-title">{{ heading }} <span class="muted">· {{ code }}</span></div>
+  <div class="empty-text">{{ detail }}</div>
+  <a class="btn btn-secondary" href="/">{{ icon("runs") }} Back to runs</a>
+</div>

@@ -1,0 +1,38 @@
+[
+  {
+    "documents": 1000,
+    "spans": 6021,
+    "relations": 3421,
+    "seconds": {
+      "read_source": 0.123,
+      "apply_mapping": 0.089,
+      "write_and_readback": 0.18,
+      "verify_export": 0.138
+    },
+    "total_seconds": 0.53
+  },
+  {
+    "documents": 5000,
+    "spans": 30120,
+    "relations": 17067,
+    "seconds": {
+      "read_source": 0.681,
+      "apply_mapping": 0.535,
+      "write_and_readback": 1.314,
+      "verify_export": 1.109
+    },
+    "total_seconds": 3.638
+  },
+  {
+    "documents": 20000,
+    "spans": 120138,
+    "relations": 67983,
+    "seconds": {
+      "read_source": 3.058,
+      "apply_mapping": 2.285,
+      "write_and_readback": 4.762,
+      "verify_export": 4.286
+    },
+    "total_seconds": 14.392
+  }
+]

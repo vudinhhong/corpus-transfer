@@ -1,0 +1,57 @@
+{% from "_macros.html" import icon %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}corpus-transfer{% endblock %} · corpus-transfer</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v={{ version }}">
+</head>
+<body>
+{% include "_icons.html" %}
+{% if user %}
+<div class="topbar">
+  <button class="icon-btn" type="button" data-sidebar-toggle aria-label="Menu">{{ icon("menu") }}</button>
+  <a class="brand" href="/">{{ icon("logo") }} corpus-transfer</a>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="/">{{ icon("logo") }}<span>corpus-transfer<small>Corpus migration &amp; verification</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <span class="nav-label">Workspace</span>
+      <a href="/" class="{{ 'active' if path == '/' or path.startswith('/runs') }}">{{ icon("runs") }} Runs</a>
+      <a href="/datasets" class="{{ 'active' if path.startswith('/datasets') }}">{{ icon("database") }} Datasets</a>
+      <a href="/jobs" class="{{ 'active' if path.startswith('/jobs') }}">{{ icon("activity") }} Tasks{% if active_tasks %}<span class="count">{{ active_tasks }}</span>{% endif %}</a>
+      <a href="/formats" class="{{ 'active' if path.startswith('/formats') }}">{{ icon("format") }} Formats</a>
+      <span class="nav-label">Account</span>
+      <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">{{ icon("settings") }} Settings</a>
+      {% if user.is_admin %}
+      <span class="nav-label">Administration</span>
+      <a href="/admin" class="{{ 'active' if path == '/admin' }}">{{ icon("users") }} Accounts</a>
+      <a href="/admin/formats" class="{{ 'active' if path.startswith('/admin/formats') }}">{{ icon("format") }} System formats</a>
+      <a href="/admin/system" class="{{ 'active' if path.startswith('/admin/system') }}">{{ icon("server") }} System health</a>
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <span class="avatar">{{ user.username[:2] }}</span>
+      <span class="side-user"><b>{{ user.username }}</b><span>{{ 'Administrator' if user.is_admin else 'User' }}</span></span>
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out">{{ icon("logout") }}</button></form>
+    </div>
+    <div class="version">v{{ version }} · your data is private to your account</div>
+  </aside>
+  <main class="main"><div class="content">{% block body %}{% endblock %}</div></main>
+</div>
+{% else %}
+<div class="auth">{% block public %}{% endblock %}</div>
+{% endif %}
+<dialog class="modal modal-sm" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="modal-head"><div><h2 id="confirm-title">{{ icon("alert") }} Please confirm</h2></div>
+    <button class="icon-btn modal-x" type="button" data-close aria-label="Close">{{ icon("x") }}</button></div>
+  <div class="modal-body"><p class="confirm-text"></p></div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Keep it</button>
+    <button class="btn btn-danger confirm-ok" type="button">Yes, continue</button></div>
+</dialog>
+{% if format_hints %}<script type="application/json" id="format-hints">{{ format_hints|replace("<", "\\u003c")|safe }}</script>{% endif %}
+<script src="/static/app.js?v={{ version }}"></script>
+</body>
+</html>

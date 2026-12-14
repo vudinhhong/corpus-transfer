@@ -1,0 +1,6 @@
+{"format_version": 1,
+ "span_rules": [{"source_label": "PER", "action": "rename", "target_label": "PER"},
+                {"source_label": "ORG", "action": "rename", "target_label": "ORG"},
+                {"source_label": "LOC", "action": "rename", "target_label": "LOC"}],
+ "relation_rules": [{"source_label": "WORKS_FOR", "action": "rename", "target_label": "WORKS_FOR"},
+                    {"source_label": "LIVES_IN", "action": "rename", "target_label": "LIVES_IN"}]}

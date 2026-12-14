@@ -1,0 +1,144 @@
+# corpus-transfer with Docker Compose
+#
+#   cp docker/.env.example docker/.env            # then edit the secrets
+#   docker compose -f docker/compose.yaml up -d web worker               # web UI on http://127.0.0.1:${CT_PORT}
+#                                                                        # (+ Redis queue and task workers)
+#   docker compose -f docker/compose.yaml run --rm cli --help            # CLI, working dir ./docker/data
+#   docker/integration/bootstrap.sh                                      # integration profile (LS + INCEpTION)
+#   docker compose -f docker/compose.yaml --profile llm up -d            # local LLM (Ollama)
+#
+# Third-party images are pinned by digest: the versions recorded here are the ones
+# the integration tests ran against (see docs/capabilities.md).
+name: corpus-transfer
+
+services:
+  # Web UI: gunicorn (CT_WEB_WORKERS processes) behind nginx; tasks are queued in Redis and run by "worker".
+  web:
+    image: corpus-transfer-web:${CT_VERSION:-dev}
+    build: {context: .., dockerfile: docker/Dockerfile, target: web}
+    ports: ["127.0.0.1:${CT_PORT:-8000}:8000"]
+    # Accounts, datasets, runs and tasks live in ./data/web (create it owned by CT_UID, mode 0700).
+    user: "${CT_UID:-10001}:${CT_GID:-10001}"
+    volumes: ["./data/web:/data/web"]
+    environment: &ct-env
+      HOME: /tmp
+      CT_DATA: /data/web
+      CT_REDIS_URL: redis://redis:6379/0
+      CT_WEB_WORKERS: ${CT_WEB_WORKERS:-4}         # gunicorn web processes
+      CT_ADMIN_USER: ${CT_ADMIN_USER:-}            # first administrator, created only when no account exists
+      CT_ADMIN_PASSWORD: ${CT_ADMIN_PASSWORD:-}
+      CT_SECRET_KEY: ${CT_SECRET_KEY:-}            # Fernet key for stored LLM API keys; else data/web/secret.key
+      CT_USER_MAX_JOBS: ${CT_USER_MAX_JOBS:-2}     # active tasks per account
+      CT_ALLOW_SIGNUP: ${CT_ALLOW_SIGNUP:-false}   # true: visitors may create accounts
+      CT_LLM_ALLOW_PRIVATE: ${CT_LLM_ALLOW_PRIVATE:-false}  # true: users may use LLM endpoints on private IPs
+      CT_JOB_TIMEOUT: ${CT_JOB_TIMEOUT:-7200}      # seconds before a task is stopped
+      CT_WORKER_CONCURRENCY: ${CT_WORKER_CONCURRENCY:-2}  # tasks at once per worker container
+      # No server-wide LLM: each account configures its own endpoint in Settings.
+    depends_on: {redis: {condition: service_healthy}}
+    restart: unless-stopped
+
+  # Task workers: each task runs in its own child process with a heartbeat in Redis. A worker that
+  # dies (crash, OOM kill, docker kill) is detected by the watchdog and its tasks are marked failed.
+  # More capacity: docker compose -f docker/compose.yaml up -d --scale worker=3
+  worker:
+    image: corpus-transfer-web:${CT_VERSION:-dev}
+    user: "${CT_UID:-10001}:${CT_GID:-10001}"
+    volumes: ["./data/web:/data/web"]
+    environment: *ct-env
+    command: ["corpus-transfer", "worker", "--data", "/data/web"]
+    init: true
+    stop_grace_period: 90s          # running tasks may finish (CT_WORKER_DRAIN=60) before being stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,socket,redis; r=redis.Redis.from_url(os.environ['CT_REDIS_URL']); exit(0 if any(r.scan_iter('ct:worker:'+socket.gethostname()+'-*')) else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    depends_on: {redis: {condition: service_healthy}, web: {condition: service_started}}
+    restart: unless-stopped
+
+  # Task queue, worker heartbeats and the shared login rate limit. Not published on the host.
+  redis:
+    # redis 7.4.12-alpine
+    image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  cli:
+    image: corpus-transfer:${CT_VERSION:-dev}
+    build: {context: .., dockerfile: docker/Dockerfile, target: cli}
+    profiles: ["cli"]
+    volumes: ["./data:/data"]
+    environment:
+      LS_TOKEN: ${LS_TOKEN:-}
+      INCEPTION_USER: ${INCEPTION_USER:-admin}
+      INCEPTION_PASSWORD: ${INCEPTION_PASSWORD:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+
+  # ---------------------------------------------------------------- integration
+  labelstudio:
+    profiles: ["integration"]
+    # heartexlabs/label-studio 1.23.0
+    image: heartexlabs/label-studio@sha256:afcc516a22775a39d0d66f4c2ddc95d01be3e3d3862b21fcf4f9de34b4ad4e12
+    ports: ["127.0.0.1:${LS_PORT:-8080}:8080"]
+    environment:
+      LABEL_STUDIO_USERNAME: ${LS_USER:-ci@example.org}
+      LABEL_STUDIO_PASSWORD: ${LS_PASSWORD:?set LS_PASSWORD in docker/.env}
+      LABEL_STUDIO_USER_TOKEN: ${LS_TOKEN:?set LS_TOKEN in docker/.env}
+      LABEL_STUDIO_ENABLE_LEGACY_API_TOKEN: "true"
+      LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK: "true"
+    volumes: ["ls-data:/label-studio/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 10s
+      retries: 30
+
+  inception:
+    profiles: ["integration"]
+    # ghcr.io/inception-project/inception 42.6
+    image: ghcr.io/inception-project/inception@sha256:e12adb8fd60a17fa07ac12a25fb6031038a90f59797b3f48eb357667d1d15bda
+    ports: ["127.0.0.1:${INCEPTION_PORT:-8081}:8080"]
+    volumes:
+      - inception-data:/export
+      - ./integration/inception/settings.properties:/export/settings.properties:ro
+
+  # Experiments for the paper: `docker compose -f docker/compose.yaml --profile integration run --rm experiments`
+  # (results and figures are written to docker/data/experiments)
+  experiments:
+    profiles: ["integration"]
+    image: corpus-transfer-experiments:${CT_VERSION:-dev}
+    build: {context: .., dockerfile: docker/Dockerfile, target: experiments}
+    volumes: ["./data/experiments:/work"]
+    environment:
+      LS_URL: http://labelstudio:8080
+      LS_TOKEN: ${LS_TOKEN:?set LS_TOKEN in docker/.env}
+      INCEPTION_URL: http://inception:8080
+      INCEPTION_USER: ${INCEPTION_USER:-admin}
+      INCEPTION_PASSWORD: ${INCEPTION_PASSWORD:?set INCEPTION_PASSWORD in docker/.env}
+
+  # Screenshots for the paper (Figs. 3-4): a demo run rendered by the HTML report and the web UI.
+  screenshots:
+    profiles: ["integration"]
+    # mcr.microsoft.com/playwright/python v1.65.0-noble (Chromium included)
+    image: mcr.microsoft.com/playwright/python@sha256:f9294526294a7bdfb8ca8aa7d815c049125a10e73b65d47fb9a80f5d74f284a6
+    volumes: ["..:/repo:ro", "./data/experiments:/work"]
+    command: ["bash", "/repo/experiments/screenshots.sh"]
+
+  # ------------------------------------------------------------------------ llm
+  ollama:
+    profiles: ["llm"]
+    image: ollama/ollama:latest   # pin by digest when you fix a model for an experiment
+    ports: ["127.0.0.1:${OLLAMA_PORT:-11434}:11434"]
+    volumes: ["ollama:/root/.ollama"]
+
+volumes:
+  redis-data: {}
+  ls-data: {}
+  inception-data: {}
+  ollama: {}

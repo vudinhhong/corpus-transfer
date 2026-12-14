@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, job_card %}
+{% block title %}Task {{ job.label }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="/jobs">Tasks</a> {{ icon("chevron") }} <span>{{ job.label }}</span></div>
+<div class="page-head"><div><h1>{% if job.status == 'failed' %}The task failed{% elif job.status == 'queued' %}Waiting for a worker…{% else %}Working on it…{% endif %}</h1>
+  <p class="sub">{% if run %}Run <a href="/runs/{{ run.id }}">{{ run.name }}</a>. {% endif %}The task runs on the server. This page follows it and opens the result when it finishes; you can also leave and come back from <a href="/jobs">Tasks</a>.</p></div></div>
+<div style="max-width:760px">
+{% if job.status == 'queued' and not workers_online %}
+<div class="alert alert-warning">{{ icon("alert") }}<div class="grow"><b>No worker is online right now</b>The task stays in the queue and starts as soon as a worker is back. Tell your administrator if this lasts.</div></div>
+{% endif %}
+{{ job_card(job, "go", big=true, csrf=csrf) }}
+{% if job.run_id %}<a class="btn btn-secondary" href="/runs/{{ job.run_id }}">{{ icon("runs") }} Open the run</a>{% endif %}
+</div>
+{% endblock %}

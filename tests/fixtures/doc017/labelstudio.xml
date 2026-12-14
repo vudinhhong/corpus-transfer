@@ -1,0 +1,11 @@
+<View>
+  <Text name="text" value="$text"/>
+  <Labels name="entities" toName="text">
+    <Label value="PERSON"/>
+    <Label value="ORGANIZATION"/>
+    <Label value="LOCATION"/>
+  </Labels>
+  <Relations>
+    <Relation value="EMPLOYS"/>
+  </Relations>
+</View>

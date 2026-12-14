@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, empty, file_drop, csrf_field, modal, format_select %}
+{% block title %}Datasets{% endblock %}
+{% block body %}
+<div class="page-head"><div><h1>Datasets</h1>
+  <p class="sub">Upload a corpus once and start any number of runs from it. Datasets are private to your account; each run works on its own copy.</p></div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button></div></div>
+
+<div class="card">
+  {% if datasets %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th>Format</th><th>Schema</th><th class="num">Size</th><th>Added</th><th></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+    <tr>
+      <td><span class="row-link">{{ d.name }}</span><span class="sub-id">{{ d.id }}</span></td>
+      <td><span title="{{ d.format }}">{{ badge(d.format_title, "primary") }}</span></td>
+      <td>{% if d.has_schema %}{{ badge("included", "success", true) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{{ d.size }}</td>
+      <td class="muted nowrap">{{ d.created }}</td>
+      <td class="actions-cell">
+        <form method="post" action="/datasets/{{ d.id }}/delete" data-confirm="Delete dataset {{ d.name }}? Runs created from it keep their copy.">{{ csrf_field(csrf) }}
+          <button class="btn btn-ghost btn-sm" type="submit" aria-label="Delete {{ d.name }}" title="Delete">{{ icon("trash") }}</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  {% call empty("database", "No datasets yet", "Upload a corpus once to reuse it across runs.") %}
+    <button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button>{% endcall %}
+  {% endif %}
+</div>
+
+{% call modal("upload", "Upload a dataset", "upload", "Up to 512 MB. ZIP archives are unpacked safely on the server.", "", open_new) %}
+<form method="post" action="/datasets" enctype="multipart/form-data" data-upload>
+  {{ csrf_field(csrf) }}
+  <div class="modal-body">
+    <div class="form-row">
+      <div class="field"><label for="dn">Name</label><input id="dn" type="text" name="name" placeholder="defaults to the file name" maxlength="200"></div>
+      <div class="field"><label for="dfmt">Format</label>{{ format_select("format", format_groups, "brat", "dfmt", "dfmt-hint", "dfmt-schema-hint") }}
+        <span class="hint">Not listed? <a href="/formats">Define your own format</a>.</span></div>
+    </div>
+    {{ file_drop("data", "Corpus", "", required=true, hint_id="dfmt-hint") }}
+    {{ file_drop("schema", "Schema (optional)", "", hint_id="dfmt-schema-hint") }}
+    <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("upload") }} Upload dataset</button></div>
+</form>
+{% endcall %}
+{% endblock %}

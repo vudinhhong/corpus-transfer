@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+build/
+dist/
+*.egg-info/
+runs/
+docker/.env
+docker/data/*
+!docker/data/.gitkeep
+docker/integration/inception/settings.properties
+benchmarks/results/_tmp/
+

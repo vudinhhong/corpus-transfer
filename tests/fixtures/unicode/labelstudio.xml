@@ -1,0 +1,9 @@
+<View>
+  <Text name="text" value="$text"/>
+  <Labels name="entities" toName="text">
+    <Label value="PER"/><Label value="ORG"/><Label value="LOC"/>
+  </Labels>
+  <Relations>
+    <Relation value="WORKS_FOR"/><Relation value="LIVES_IN"/>
+  </Relations>
+</View>

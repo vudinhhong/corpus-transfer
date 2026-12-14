@@ -1,0 +1,5 @@
+T1	PER 0 2	An
+T2	PER 7 11	Bình
+T3	Meet 3 6	gặp
+E1	Meet:T3 Agent:T1 Partner:T2
+#1	AnnotatorNotes T1	check

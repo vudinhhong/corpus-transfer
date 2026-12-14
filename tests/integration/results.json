@@ -1,0 +1,96 @@
+{
+  "brat->inception-xmi": {
+    "doc017": {
+      "annotations": {
+        "approved_change": 4
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    },
+    "nested": {
+      "annotations": {
+        "approved_change": 2,
+        "preserved": 5
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    },
+    "unicode": {
+      "annotations": {
+        "preserved": 6
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    }
+  },
+  "brat->labelstudio": {
+    "doc017": {
+      "annotations": {
+        "approved_change": 4
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    },
+    "nested": {
+      "annotations": {
+        "preserved": 7
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    },
+    "unicode": {
+      "annotations": {
+        "preserved": 6
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    }
+  },
+  "inception-xmi->labelstudio": {
+    "doc017": {
+      "annotations": {
+        "preserved": 4
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    },
+    "nested": {
+      "annotations": {
+        "preserved": 7
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    },
+    "unicode": {
+      "annotations": {
+        "preserved": 6
+      },
+      "issues": {},
+      "tool_version": "1.23.0"
+    }
+  },
+  "labelstudio->inception-xmi": {
+    "doc017": {
+      "annotations": {
+        "preserved": 4
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    },
+    "nested": {
+      "annotations": {
+        "approved_change": 2,
+        "preserved": 5
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    },
+    "unicode": {
+      "annotations": {
+        "preserved": 6
+      },
+      "issues": {},
+      "tool_version": "42.6"
+    }
+  }
+}

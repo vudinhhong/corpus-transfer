@@ -1,0 +1,38 @@
+{
+ "format_version": 1,
+ "span_rules": [
+  {
+   "source_label": "ORG",
+   "action": "rename",
+   "target_label": "ORG"
+  },
+  {
+   "source_label": "PER",
+   "action": "rename",
+   "target_label": "PER"
+  },
+  {
+   "source_label": "LOC",
+   "action": "rename",
+   "target_label": "LOC"
+  },
+  {
+   "source_label": "MISC",
+   "action": "rename",
+   "target_label": "MISC"
+  }
+ ],
+ "relation_rules": [
+  {
+   "source_label": "LOCATED_IN",
+   "action": "rename",
+   "target_label": "LOCATED_IN"
+  }
+ ],
+ "attribute_rules": [
+  {
+   "source_attribute": "Certainty",
+   "action": "drop"
+  }
+ ]
+}
