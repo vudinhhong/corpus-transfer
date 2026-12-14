@@ -1,6 +1,13 @@
 name: release
+# Publishing to PyPI is started by hand (Actions -> release -> Run workflow) once a trusted
+# publisher for this repository is set up on PyPI. Pushing a tag does not trigger it.
+# Zenodo creates a DOI for every GitHub release once the repository is enabled in Zenodo.
 on:
-  push: {tags: ["v*"]}
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag to publish, e.g. v0.1.0"
+        required: true
 jobs:
   pypi:
     runs-on: ubuntu-latest
@@ -8,8 +15,8 @@ jobs:
     permissions: {id-token: write}   # PyPI trusted publishing
     steps:
       - uses: actions/checkout@v4
+        with: {ref: "${{ inputs.ref }}"}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install build && python -m build
       - uses: pypa/gh-action-pypi-publish@release/v1
-# Zenodo creates a DOI for every GitHub release once the repository is enabled in Zenodo.
