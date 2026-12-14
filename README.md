@@ -1,5 +1,7 @@
 # corpus-transfer
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25183025.svg)](https://doi.org/10.5281/zenodo.25183025)
+
 **Mapping-aware conversion and verification of annotated text corpora across annotation tools.**
 
 When a research group moves an annotated corpus from one annotation tool to another (for example from
@@ -26,7 +28,8 @@ relation, shifted offsets, changed text), and traces every finding back to a doc
 ## Install
 
 ```bash
-pip install "corpus-transfer[all]"          # or, from a checkout: pip install -e ".[dev]"
+pip install "corpus-transfer[all] @ git+https://github.com/vudinhhong/corpus-transfer@v0.1.0"
+# or, from a checkout: pip install -e ".[dev]"
 # or with Docker
 docker build -f docker/Dockerfile --target cli -t corpus-transfer .
 ```
@@ -130,4 +133,9 @@ New formats are adapters registered through the `corpus_transfer.adapters` entry
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff).
+Please cite the archived software with its concept DOI and the version you used:
+
+> D.-H. Vu, C.-Q. Dung, A.-C. Le. *corpus-transfer: mapping-aware conversion and post-import verification of
+> annotated text corpora* (v0.1.0). Zenodo, 2026. https://doi.org/10.5281/zenodo.25183025
+
+The concept DOI always points to the latest release. See also [CITATION.cff](CITATION.cff).

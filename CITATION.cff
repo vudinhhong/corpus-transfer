@@ -4,6 +4,8 @@ title: "corpus-transfer: mapping-aware conversion and post-import verification o
 type: software
 version: 0.1.0
 license: Apache-2.0
+# concept DOI: always resolves to the latest version; cite it with the version number
+doi: 10.5281/zenodo.25183025
 authors:
   - family-names: Vu
     given-names: Dinh-Hong
