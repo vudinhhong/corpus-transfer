@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>Runs</h1>
-    <p class="sub">Each run moves one corpus to one annotation tool: inspect the source, review the label mapping, export the import package, then verify the tool's own export.</p>
+    <p class="sub">Each run moves one corpus into one annotation tool in four steps: check the source, review the label mapping, download the package for the tool, then verify the tool's export after the import.</p>
   </div>
   <div class="actions"><button class="btn btn-primary" type="button" data-modal="new-run">{{ icon("plus") }} New run</button></div>
 </div>
@@ -25,7 +25,7 @@
     <tbody>
     {% for r in runs %}
     <tr>
-      <td><a class="row-link" href="/runs/{{ r.id }}">{{ r.name }}</a><span class="sub-id">{{ r.id }}</span></td>
+      <td style="min-width:220px"><a class="row-link" href="/runs/{{ r.id }}">{{ r.name }}</a><span class="sub-id">{{ r.id }}</span></td>
       <td class="nowrap hide-sm"><span class="fmt" title="{{ r.source_format }} → {{ r.target_format }}">{{ r.source_title }} {{ icon("arrow-right") }} {{ r.target_title }}</span></td>
       <td>{% if r.job %}<span data-job="{{ r.job.id }}" data-done="reload">{{ run_badge(r.state) }}</span>{% else %}{{ run_badge(r.state) }}{% endif %}</td>
       <td class="text-2 nowrap hide-sm">{% set a = r.summary.get('annotations_by_status', {}) %}{% if a and a.values()|sum %}{{ a.values()|sum }} total{% else %}<span class="muted">—</span>{% endif %}</td>
@@ -56,16 +56,34 @@
       <div class="flow-col">
         <h3>Source</h3>
         <div class="segmented" data-segmented role="radiogroup" aria-label="Source">
-          <label><input type="radio" name="_src" value="dataset" {% if datasets %}checked{% endif %}><span>{{ icon("database") }} My dataset</span></label>
-          <label><input type="radio" name="_src" value="upload" {% if not datasets %}checked{% endif %}><span>{{ icon("upload") }} Upload</span></label>
+          <label><input type="radio" name="_src" value="dataset" {% if has_datasets %}checked{% endif %}><span>{{ icon("database") }} Dataset</span></label>
+          <label><input type="radio" name="_src" value="upload" {% if not has_datasets %}checked{% endif %}><span>{{ icon("upload") }} Upload</span></label>
         </div>
         <div data-pane="dataset">
-          {% if datasets %}
-          <div class="field"><label for="ds">Dataset</label>
-            <select id="ds" name="dataset_id">{% for d in datasets %}<option value="{{ d.id }}">{{ d.name }} · {{ d.format_title }}{% if d.has_schema %} · with schema{% endif %}</option>{% endfor %}</select>
-            <span class="hint">The run works on its own copy. <a href="/datasets">Manage datasets</a></span></div>
+          {% if has_datasets %}
+          <div class="field ds-picker" data-ds-picker>
+            <span class="label">Dataset</span>
+            <input type="hidden" name="dataset_id" value="{{ preselect.id if preselect else '' }}" data-ds-value>
+            <div class="ds-chosen" data-ds-chosen {% if not preselect %}hidden{% endif %}>
+              <span class="ds-ico">{{ icon("database") }}</span>
+              <div class="grow"><b data-ds-cname>{{ preselect.name if preselect else '' }}</b>
+                <div class="muted small" data-ds-cmeta>{% if preselect %}{{ preselect.format_title }}{% if not preselect.mine %} · by {{ preselect.owner_name }}{% endif %}{% if preselect.docs is not none %} · {{ "{:,}".format(preselect.docs) }} docs{% endif %}{% endif %}</div></div>
+              <button class="btn btn-ghost btn-sm" type="button" data-ds-change>Change</button>
+            </div>
+            <div class="ds-browse" data-ds-browse {% if preselect %}hidden{% endif %}>
+              <div class="ds-scopes" role="tablist" aria-label="Which datasets">
+                <button type="button" role="tab" data-scope="mine" aria-selected="true">Mine</button>
+                <button type="button" role="tab" data-scope="shared" aria-selected="false">Shared with me</button>
+                <button type="button" role="tab" data-scope="public" aria-selected="false">Public</button>
+              </div>
+              <div class="input-icon">{{ icon("search") }}<input type="search" placeholder="Search by name, note or owner" aria-label="Search datasets" data-ds-q autocomplete="off"></div>
+              <ul class="ds-results" data-ds-results role="listbox" aria-label="Datasets"></ul>
+              <div class="ds-foot"><span class="muted small" data-ds-status></span><button class="btn btn-ghost btn-sm" type="button" data-ds-more hidden>Show more</button></div>
+            </div>
+            <span class="hint">The run works on its own copy. <a href="/datasets">Manage datasets</a></span>
+          </div>
           {% else %}
-          <div class="alert alert-info">{{ icon("info") }}<div class="grow">You have no saved dataset. <a href="/datasets?new=1">Add one</a> to reuse it across runs, or switch to Upload.</div></div>
+          <div class="alert alert-info">{{ icon("info") }}<div class="grow">You have no dataset yet, and none is shared with you or public. <a href="/datasets?new=1">Add one</a> to reuse it across runs, or switch to Upload.</div></div>
           {% endif %}
         </div>
         <div data-pane="upload">

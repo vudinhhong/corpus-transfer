@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, csrf_field %}
+{% block title %}Server settings{% endblock %}
+{% block body %}
+{% set m = smtp_draft or smtp %}
+{% set g = google_draft or google_cfg %}
+<div class="page-head"><div><h1>Server settings</h1>
+  <p class="sub">The address of this server, how invitations are mailed, and sign-in with Google. Passwords and secrets are stored encrypted and never shown again.</p></div></div>
+{% if msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ msg }}</div></div>{% endif %}
+
+<div class="grid grid-2" style="align-items:start">
+<div>
+<form class="card" method="post" action="/admin/settings/address" id="address">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("external") }} Public address</h2><div class="desc">Used in invitation links and as the Google redirect address.</div></div></div>
+  <div class="card-body">
+    {% if address_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ address_error }}</div></div>{% endif %}
+    <div class="field"><label for="pu">Address</label><input id="pu" type="url" name="public_url" value="{{ public_url_setting }}" placeholder="{{ env_public_url or 'https://ct.example.org' }}">
+      <span class="hint">Now used: <code>{{ public_url_now }}</code>{% if not public_url_setting %} ({{ "CT_PUBLIC_URL" if env_public_url else "the address you opened this page with" }}){% endif %}.</span></div>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save address</button></div>
+</form>
+
+<form class="card" method="post" action="/admin/settings/sharing" id="sharing" style="margin-top:20px">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("users") }} Sharing datasets</h2><div class="desc">Who a dataset can be shared with.</div></div>
+    {% if sharing.invites %}{{ badge("Invitations on", "success", true) }}{% else %}{{ badge("Invitations off", "neutral", true) }}{% endif %}</div>
+  <div class="card-body">
+    {% if sharing_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ sharing_error }}</div></div>{% endif %}
+    <label class="check"><input type="checkbox" name="invites" value="1" {% if sharing.invites %}checked{% endif %}> Let users invite people who have no account</label>
+    <div class="hint" style="margin:6px 0 0 26px">
+      <b>On:</b> sharing with an email that has no account creates a waiting account and sends an invitation; the person chooses a user name and password from the link.<br>
+      <b>Off:</b> a dataset can be shared only with existing accounts; an unknown email is refused.
+      Invitations already sent keep working until they expire or their sender cancels them.</div>
+    <div class="field" style="margin-top:14px;max-width:260px"><label for="ipd">Invitations per user per day</label>
+      <input id="ipd" type="number" name="per_day" min="1" max="10000" value="{{ sharing.per_day }}" required></div>
+    {% if not sharing.saved %}<span class="hint">Not saved yet: the values come from <code>CT_ALLOW_INVITES</code> and <code>CT_INVITES_PER_DAY</code>.</span>{% endif %}
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save sharing settings</button></div>
+</form>
+
+<form class="card" method="post" action="/admin/settings/google" id="google" style="margin-top:20px">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2><svg class="ic" aria-hidden="true"><use href="#i-google"></use></svg> Sign in with Google</h2>
+    <div class="desc">People sign in with their Google account; the account is found by its verified email.</div></div>
+    {% if google_ready %}{{ badge("On", "success", true) }}{% else %}{{ badge("Off", "neutral", true) }}{% endif %}</div>
+  <div class="card-body">
+    {% if google_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ google_error }}</div></div>{% endif %}
+    <ol class="steps-help">
+      <li>In the Google Cloud console, open <i>APIs &amp; Services → Credentials</i> and create an <i>OAuth client ID</i> of type <i>Web application</i>.</li>
+      <li>Add this <b>authorised redirect URI</b>:
+        <div class="copy-row"><input id="redir" type="text" value="{{ public_url_now }}/auth/google/callback" readonly data-select-all>
+        <button class="btn btn-secondary" type="button" data-copy="#redir">{{ icon("copy") }} Copy</button></div></li>
+      <li>Paste the client ID and secret below.</li>
+    </ol>
+    <div class="field"><label for="gid">Client ID</label><input id="gid" type="text" name="client_id" value="{{ g.client_id }}" autocomplete="off" placeholder="…apps.googleusercontent.com"></div>
+    <div class="field"><label for="gsec">Client secret</label>
+      <div class="input-icon">{{ icon("key") }}<input id="gsec" type="password" name="client_secret" autocomplete="off" placeholder="{{ 'stored; enter a new one to replace it' if google_cfg.has_secret else 'GOCSPX-…' }}"></div></div>
+    <label class="check"><input type="checkbox" name="enabled" value="1" {% if g.enabled %}checked{% endif %}> Show “Sign in with Google” on the sign-in page</label>
+    <label class="check" style="margin-top:8px"><input type="checkbox" name="allow_new" value="1" {% if g.allow_new %}checked{% endif %}> Create an account for new login by Google</label>
+    <div class="hint" style="margin:6px 0 0 26px">
+      <b>On:</b> anyone with a Google account can sign in; an account is created for them on the first sign-in (user name from the email, name from Google, a normal user without a password).<br>
+      <b>Off:</b> only emails that already belong to an account, or that were invited to a shared dataset, can sign in with Google; others are refused.
+      Invited people are set up on their first Google sign-in either way.</div>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save Google sign-in</button></div>
+</form>
+</div>
+
+<div>
+<div class="card" id="mail">
+  <div class="card-head"><div><h2><svg class="ic" aria-hidden="true"><use href="#i-google"></use></svg> Send mail with a Google account</h2>
+    <div class="desc">Invitations are sent through the Gmail API as this account (OAuth2): no SMTP server or app password needed.</div></div>
+    {% if gmail %}{{ badge("Connected", "success", true) }}{% else %}{{ badge("Not connected", "neutral", true) }}{% endif %}</div>
+  <div class="card-body">
+    {% if mail_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ mail_error }}</div></div>{% endif %}
+    {% if gmail %}
+    <div class="gmail-acct"><span class="avatar">{{ gmail.email[:2] }}</span>
+      <div class="grow"><b>{{ gmail.email }}</b><div class="muted small">Connected by {{ gmail.by }}. While connected, the SMTP settings are not used.</div></div>
+      <form method="post" action="/admin/settings/mail/gmail/disconnect" data-confirm="Stop sending mail as {{ gmail.email }}?">{{ csrf_field(csrf) }}
+        <button class="btn btn-secondary btn-sm" type="submit">Disconnect</button></form></div>
+    {% elif google_client %}
+    <p class="muted" style="margin:0">Sign in with the Google account that should send the invitations and allow <i>Send email on your behalf</i>. Only the permission to send is asked for: the server cannot read the mailbox.</p>
+    {% else %}
+    <div class="alert alert-info">{{ icon("info") }}<div class="grow">This uses the same Google client as sign-in: enter its client ID and secret under <a href="#google">Sign in with Google</a> first (turning sign-in on is not needed). In the Google Cloud project, also enable the <b>Gmail API</b>.</div></div>
+    {% endif %}
+  </div>
+  {% if google_client and not gmail %}<div class="card-foot">
+    <form method="post" action="/admin/settings/mail/gmail">{{ csrf_field(csrf) }}
+      <button class="btn btn-secondary btn-google" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-google"></use></svg> Connect a Google account</button></form>
+  </div>{% endif %}
+</div>
+
+<form class="card" method="post" action="/admin/settings/mail" style="margin-top:20px">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("mail") }} Or a mail server (SMTP)</h2><div class="desc">Sends invitations when someone shares a dataset with a new email. Without any mail setting, the person sharing gets the link to pass on.</div></div>
+    {% if m.host %}{{ badge("Set", "success", true) }}{% elif smtp_env %}{{ badge("From environment", "info", true) }}{% else %}{{ badge("Not set", "neutral", true) }}{% endif %}</div>
+  <div class="card-body">
+    {% if smtp_env and not m.host %}<div class="alert alert-info">{{ icon("info") }}<div class="grow">The server now uses <code>{{ smtp_env.host }}</code> from the <code>CT_SMTP_*</code> variables. Settings saved here take their place.</div></div>{% endif %}
+    <div class="form-row">
+      <div class="field"><label for="sh">Server</label><input id="sh" type="text" name="host" value="{{ m.host or '' }}" placeholder="smtp.gmail.com" autocomplete="off"></div>
+      <div class="field" style="max-width:120px"><label for="sp">Port</label><input id="sp" type="number" name="port" min="1" max="65535" value="{{ m.port or '' }}" placeholder="587"></div>
+    </div>
+    <div class="field"><label for="ss">Security</label>
+      <select id="ss" name="security">
+        {% for v, t in (("starttls", "STARTTLS (usually port 587)"), ("ssl", "SSL/TLS (usually port 465)"), ("none", "None (trusted network only)")) %}<option value="{{ v }}" {% if (m.security or 'starttls') == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select></div>
+    <div class="form-row">
+      <div class="field"><label for="su">Login</label><input id="su" type="text" name="user" value="{{ m.user or '' }}" autocomplete="off" placeholder="optional"></div>
+      <div class="field"><label for="spw">Password</label><input id="spw" type="password" name="password" autocomplete="new-password" placeholder="{{ 'stored; enter to replace' if smtp_has_password else 'optional' }}"></div>
+    </div>
+    {% if smtp_has_password %}<label class="check" style="margin:-6px 0 14px"><input type="checkbox" name="clear_password" value="1"> Remove the stored password</label>{% endif %}
+    <div class="field"><label for="sf">Sender address</label><input id="sf" type="email" name="sender" value="{{ m.sender or '' }}" placeholder="defaults to the login"></div>
+    <span class="hint">Gmail: server smtp.gmail.com, port 587, STARTTLS, your address as login and an <i>app password</i>. Clear the server field and save to stop sending mail.</span>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save mail server</button></div>
+</form>
+
+{% if gmail or m.host or smtp_env %}
+<form class="card" method="post" action="/admin/settings/mail/test" style="margin-top:20px">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("check") }} Send a test message</h2><div class="desc">Checks the saved settings{% if gmail %} (through Gmail, as {{ gmail.email }}){% endif %}.</div></div></div>
+  <div class="card-body people-add">
+    <div class="input-icon grow">{{ icon("mail") }}<input type="email" name="to" value="{{ user.email or '' }}" required placeholder="Send to" aria-label="Send to"></div>
+    <button class="btn btn-secondary" type="submit">Send</button>
+  </div>
+</form>
+{% endif %}
+</div>
+</div>
+{% endblock %}

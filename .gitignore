@@ -21,3 +21,6 @@ docker/data/*
 docker/integration/inception/settings.properties
 benchmarks/results/_tmp/
 
+
+# Google OAuth client downloaded from the Cloud console; the server keeps its own encrypted copy
+client_secret*.json

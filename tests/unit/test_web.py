@@ -48,7 +48,7 @@ def login(app, name):
 
 
 def wait_job(c, location, timeout=30):
-    jid = location.rstrip("/").split("/")[-1]
+    jid = location.split("task=")[1] if "task=" in location else location.rstrip("/").split("/")[-1]
     end = time.time() + timeout
     while time.time() < end:
         j = c.get(f"/jobs/{jid}.json").json()
@@ -63,7 +63,7 @@ def new_run(c, fix):
                files={"source": ("corpus.zip", _zip(fix / "doc017" / "brat")),
                       "target_schema": ("labelstudio.xml", (fix / "doc017" / "labelstudio.xml").read_bytes())},
                follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/jobs/")
+    assert r.status_code == 303 and "?task=" in r.headers["location"]
     j = wait_job(c, r.headers["location"])
     assert j["status"] == "done", j
     return j["result_url"]
@@ -95,11 +95,16 @@ def test_full_web_flow_with_background_tasks(app, fix, tmp_path):
     r = c.post(f"{url}/verify", files={"observed": ("export.json", export)},
                data={"tool_version": "1.23.0", "csrf": c.csrf}, follow_redirects=False)
     j = wait_job(c, r.headers["location"])
-    assert j["status"] == "done" and j["result_url"].endswith("/report")
+    assert j["status"] == "done" and j["result_url"].endswith("?step=4")
     rep = c.get(f"{url}/download/report.json").json()
     assert rep["post_import_verified"] and rep["summary"]["annotations_by_status"] == {"approved_change": 4}
     page = c.get(f"{url}/report").text
-    assert "level: post-import" in page and "PASS:" in page
+    assert "export of the target tool" in page and ">Pass<" in page and 'href="/runs/' in page  # inside the layout
+    assert "level: post-import" in c.get(f"{url}/download/report.html").text
+    steps = c.get(url).text  # the run opens on the last step, with only that step on screen
+    assert "Step 4 · Verify after import" in steps and "Step 2 · Review the mapping" not in steps
+    assert "Step 2 · Review the mapping" in c.get(f"{url}?step=2").text
+    assert "Download package" in c.get(f"{url}?step=3").text
     tasks = c.get("/jobs").text
     assert tasks.count("done") >= 3
 
@@ -227,10 +232,10 @@ def test_admin_manages_accounts(app):
 
 def test_change_password_and_signup_switch(app, tmp_path):
     c = login(app, "bob")
-    r = c.post("/settings/password", data={"csrf": c.csrf, "current": "nope-nope-nope", "new": "x" * 12,
+    r = c.post("/account/password", data={"csrf": c.csrf, "current": "nope-nope-nope", "new": "x" * 12,
                                             "new2": "x" * 12})
     assert r.status_code == 400
-    r = c.post("/settings/password", data={"csrf": c.csrf, "current": PW, "new": "brand-new-pass",
+    r = c.post("/account/password", data={"csrf": c.csrf, "current": PW, "new": "brand-new-pass",
                                             "new2": "brand-new-pass"}, follow_redirects=False)
     assert r.status_code == 303
     assert app.state.store.authenticate("bob", "brand-new-pass") is not None
@@ -372,7 +377,7 @@ def test_labelstudio_without_config_generates_one(app, fix):
         rule["action"], rule["target_label"] = "rename", rule["source_label"]
     run.p("m.json").write_text(json.dumps(m))
     run.convert(run.p("m.json"))
-    assert "Labeling config generated" in c.get(f"/runs/{run_id}").text
+    assert "/download/labeling-config" in c.get(f"/runs/{run_id}?step=3").text
     cfg = c.get(f"/runs/{run_id}/download/labeling-config")
     assert cfg.status_code == 200 and "<Labels" in cfg.text
 

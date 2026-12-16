@@ -81,7 +81,7 @@ def test_attribute_changes():
 
 def test_unexpected_and_missing_documents():
     exp = mk(BASE, doc_id="d1")
-    obs = mk(BASE, text="khác", doc_id="d2")
+    obs = mk(BASE, text="something else", doc_id="d2")
     obs.documents[0].spans = []
     res = verify(exp, obs)
     assert codes(res) == ["DOCUMENT_MISSING", "DOCUMENT_UNEXPECTED"]

@@ -1,59 +1,8 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, badge, run_badge, job_badge, job_card, file_drop, csrf_field, modal, format_select %}
-{% block title %}{{ row.name }}
-{% call modal("edit-run", "Edit run", "edit", "Name and note are for you; they do not change the transfer.") %}
-<form method="post" action="/runs/{{ run_id }}/edit">{{ csrf_field(csrf) }}
-  <div class="modal-body">
-    <div class="field"><label for="er-name">Name</label><input id="er-name" type="text" name="name" value="{{ row.name }}" required maxlength="200"></div>
-    <div class="field"><label for="er-note">Note</label><textarea id="er-note" name="note" rows="4" maxlength="2000" placeholder="purpose, ticket, version…">{{ row.note or '' }}</textarea></div>
-  </div>
-  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("check") }} Save</button></div>
-</form>
-{% endcall %}
-
-{% call modal("retarget", "Change the target", "target", "The source is inspected again for the new target. The mapping, package and verification of this run start over.") %}
-<form method="post" action="/runs/{{ run_id }}/retarget" enctype="multipart/form-data" data-upload>{{ csrf_field(csrf) }}
-  <div class="modal-body">
-    <div class="field"><label for="rt-format">Target format</label>
-      {{ format_select("target_format", format_groups, row.target_format, "rt-format", "", "rt-schema-hint") }}</div>
-    {{ file_drop("target_schema", "New target schema", "", hint_id="rt-schema-hint") }}
-    {% if run.config.target_schema %}<label class="check"><input type="checkbox" name="keep_schema" value="1" checked> Keep the current target schema when no new one is uploaded</label>{% endif %}
-    <div class="alert alert-warning" style="margin:14px 0 0">{{ icon("alert") }}<div class="grow">Your current mapping decisions are replaced by a new draft. Download the approved mapping first if you want to keep it.</div></div>
-    <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
-  </div>
-  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("search") }} Inspect again</button></div>
-</form>
-{% endcall %}
-
-{% call modal("llm", "Suggest the mapping with an LLM", "sparkles") %}
-{% if llm %}
-<form method="post" action="/runs/{{ run_id }}/suggest" enctype="multipart/form-data" data-upload>{{ csrf_field(csrf) }}
-  <div class="modal-body">
-    <p class="text-2">Uses <b>your</b> endpoint <code>{{ llm.base_url }}</code> with <code>{{ llm.model }}</code>. Only label names, descriptions and the guideline below are sent, never corpus text. You still review every suggestion.</p>
-    {{ file_drop("guideline", "Annotation guideline (optional)", "Markdown or text; paragraphs are cited as evidence.") }}
-    <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
-  </div>
-  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("sparkles") }} Ask for suggestions</button></div>
-</form>
-{% else %}
-<div class="modal-body"><p class="text-2">No LLM is configured for your account. Each account uses its own endpoint and key.</p></div>
-<div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Close</button><a class="btn btn-primary" href="/settings">{{ icon("settings") }} Configure in Settings</a></div>
-{% endif %}
-{% endcall %}
-
-{% call modal("verify-modal", "Verify after import", "shield", "Upload the export of " ~ target_title ~ " made right after the import.") %}
-<form method="post" action="/runs/{{ run_id }}/verify" enctype="multipart/form-data" data-upload>{{ csrf_field(csrf) }}
-  <div class="modal-body">
-    {{ file_drop("observed", "Export of the target tool", "The export in the target format (a file, or a ZIP of files).", required=true) }}
-    <div class="field"><label for="tv">Target tool version <span class="muted">(recorded in the manifest)</span></label>
-      <input id="tv" type="text" name="tool_version" placeholder="e.g. 1.23.0" maxlength="100"></div>
-    <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
-  </div>
-  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("shield") }} Verify</button></div>
-</form>
-{% endcall %}
-{% endblock %}
+{% block title %}{{ row.name }}{% endblock %}
 {% block body %}
+{% set sev_tone = {"blocking": "danger", "error": "danger", "warning": "warning", "info": "neutral"} %}
 <div class="crumbs"><a href="/">Runs</a> {{ icon("chevron") }} <span>{{ row.name }}</span></div>
 <div class="page-head">
   <div>
@@ -67,10 +16,18 @@
     {% if row.note %}<p class="sub run-note">{{ row.note }}</p>{% endif %}
   </div>
   <div class="actions">
-    <button class="btn btn-secondary" type="button" data-modal="edit-run">{{ icon("edit") }} Edit</button>
-    <button class="btn btn-secondary" type="button" data-modal="retarget" {% if job %}disabled{% endif %}>{{ icon("target") }} Change target</button>
-    {% if report %}<a class="btn btn-secondary" href="/runs/{{ run_id }}/report" target="_blank" rel="noopener">{{ icon("file") }} Full report</a>{% endif %}
-    {% if has_pkg %}<a class="btn btn-primary" href="/runs/{{ run_id }}/download/package">{{ icon("download") }} Import package</a>{% endif %}
+    {% if report %}<a class="btn btn-secondary" href="/runs/{{ run_id }}/report">{{ icon("file") }} View report</a>{% endif %}
+    <details class="menu">
+      <summary class="btn btn-secondary" aria-label="More actions">{{ icon("more") }} More</summary>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-modal="edit-run">{{ icon("edit") }} Rename or add a note</button>
+        <button class="menu-item" type="button" data-modal="retarget" {% if job %}disabled{% endif %}>{{ icon("target") }} Change the target format</button>
+        <button class="menu-item" type="button" data-modal="activity">{{ icon("activity") }} Task history</button>
+        <div class="menu-sep"></div>
+        <form method="post" action="/runs/{{ run_id }}/delete" data-confirm="Delete the run “{{ row.name }}” and all its files? Your datasets are not affected. This cannot be undone.">{{ csrf_field(csrf) }}
+          <button class="menu-item danger" type="submit" {% if job %}disabled{% endif %}>{{ icon("trash") }} Delete this run</button></form>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -80,49 +37,71 @@
   <form method="post" action="/jobs/{{ recent[0].id }}/retry">{{ csrf_field(csrf) }}<button class="btn btn-secondary btn-sm" type="submit">{{ icon("refresh") }} Retry</button></form></div>
 {% endif %}
 
-<nav class="stepper" aria-label="Workflow">
+<nav class="stepper" aria-label="Steps of this run">
   {% for st in steps %}
-  <a href="#{{ st.id }}" class="{{ 'current' if st.state == 'current' }}">
-    <span class="step-num {{ 'done' if st.state == 'done' }} {{ 'error' if st.state == 'error' }}">{% if st.state == 'done' %}{{ icon("check") }}{% elif st.state == 'error' %}{{ icon("x") }}{% else %}{{ st.n }}{% endif %}</span>
-    <span style="min-width:0"><span class="t">{{ st.title }}</span><span class="d">{{ st.desc }}</span></span>
-  </a>
+  {% set cls = ["step", st.state, "selected" if st.n == step else ""]|join(" ") %}
+  {% if st.state == 'todo' %}
+  <span class="{{ cls }}" aria-disabled="true" title="Available later">
+  {% else %}
+  <a class="{{ cls }}" href="/runs/{{ run_id }}?step={{ st.n }}" {% if st.n == step %}aria-current="step"{% endif %}>
+  {% endif %}
+    <span class="step-num">{% if st.state == 'done' %}{{ icon("check") }}{% elif st.state == 'error' %}{{ icon("x") }}{% else %}{{ st.n }}{% endif %}</span>
+    <span class="step-text"><span class="t">{{ st.title }}</span><span class="d">{{ st.desc }}</span></span>
+  {% if st.state == 'todo' %}</span>{% else %}</a>{% endif %}
   {% endfor %}
 </nav>
 
-{% if report %}
-<section class="card" id="overview">
-  <div class="card-head"><div><h2>Overview</h2>
-    <div class="desc">Level of the last check: <b>{{ {"none": "source checks", "readback": "read-back of the package", "post_import": "export of the target tool", "diff": "corpus diff"}.get(report.verification_level, report.verification_level) }}</b>{% if not report.post_import_verified %}; not yet verified after import{% endif %}.</div></div>
-  </div>
+{# step 1 #}
+{% if step == 1 %}
+<section class="card step-panel">
+  <div class="card-head"><div><h2>Step 1 · Check the source</h2>
+    <div class="desc">What was read from the {{ source_title }} upload, and what the {{ target_title }} target accepts.</div></div></div>
   <div class="card-body">
-    {% if outcomes %}
-    <span class="label">Annotations by outcome</span>
-    <div class="outcome-bar" role="img" aria-label="{% for o in outcomes %}{{ o.label }} {{ o.count }}{{ ', ' if not loop.last }}{% endfor %}">
-      {% for o in outcomes %}<i class="o-{{ o.key }}" style="width:{{ o.pct }}%" title="{{ o.label }}: {{ o.count }}"></i>{% endfor %}
+    <div class="kv">
+      <div><span class="k">Documents</span><span class="v">{{ src_stats.documents if src_stats.documents is not none else '–' }}</span></div>
+      <div><span class="k">Spans</span><span class="v">{{ src_stats.spans if src_stats.spans is not none else '–' }}</span></div>
+      <div><span class="k">Relations</span><span class="v">{{ src_stats.relations if src_stats.relations is not none else '–' }}</span></div>
+      <div><span class="k">Source labels</span><span class="v">{{ span_labels }} <small>span</small> · {{ relation_labels }} <small>relation</small></span></div>
+      <div><span class="k">Target labels</span><span class="v">{% if open_vocab %}<small>open (any label)</small>{% else %}{{ tgt_span_labels }} <small>span</small> · {{ tgt_relation_labels }} <small>relation</small>{% endif %}</span></div>
     </div>
-    <div class="legend">{% for o in outcomes %}<span><i class="o-{{ o.key }}"></i>{{ o.label }} <b>{{ o.count }}</b></span>{% endfor %}</div>
+    {% if structures %}
+    <h3 class="sub-title">Structures in the source</h3>
+    <div class="chips">{% for k, v in structures.items() %}<span class="chip">{{ k }} · {{ v }}</span>{% endfor %}</div>
     {% endif %}
-    <div class="kv" style="margin-top:18px">
-      <div><span class="k">Blocking issues</span><span class="v" style="color:{{ 'var(--danger)' if report.summary.blocking else 'inherit' }}">{{ report.summary.blocking }}</span></div>
-      <div><span class="k">Unexpected differences</span><span class="v">{{ report.summary.unexpected_differences }}</span></div>
-      <div><span class="k">Intended changes</span><span class="v">{{ report.summary.changes_by_kind.values()|sum }}</span></div>
-      <div><span class="k">Issues (all)</span><span class="v">{{ report.summary.issues_by_code.values()|sum }}</span></div>
-    </div>
-    {% if report.summary.issues_by_code %}
-    <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">{% for k, v in report.summary.issues_by_code.items() %}<span class="chip">{{ k }} · {{ v }}</span>{% endfor %}</div>
-    {% endif %}
+  </div>
+  <div class="card-head card-head-sub"><div><h3>Issues found while reading ({{ src_issue_count }})</h3>
+    <div class="desc">Blocking issues must be fixed in the mapping (step 2) before a package can be made. Warnings and notes are for your information.</div></div>
+    <div class="chips">{% for sv, n in src_by_sev.items() %}{{ badge(sv ~ " · " ~ n, sev_tone.get(sv, "neutral")) }}{% endfor %}</div></div>
+  {% if src_issues %}
+  <div class="table-wrap table-scroll"><table class="table">
+    <thead><tr><th>Severity</th><th>Code</th><th>Where</th><th>Message</th></tr></thead>
+    <tbody>{% for i in src_issues %}<tr><td>{{ badge(i.severity, sev_tone.get(i.severity, "neutral")) }}</td><td><code>{{ i.code.value }}</code></td>
+      <td><span class="chip">{{ i.path or i.document_id or (i.origin.file if i.origin else '') or '–' }}</span></td><td>{{ i.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if src_issue_count > src_issues|length %}<div class="card-body muted small">Showing the first {{ src_issues|length }}; the report lists all of them.</div>{% endif %}
+  {% else %}
+  <div class="card-body"><div class="alert alert-success" style="margin:0">{{ icon("check") }}<div class="grow">No issue was found in the source.</div></div></div>
+  {% endif %}
+  <div class="step-nav">
+    <button class="btn btn-ghost" type="button" data-modal="retarget" {% if job %}disabled{% endif %}>{{ icon("target") }} Change the target format</button>
+    <a class="btn btn-primary" href="/runs/{{ run_id }}?step=2">Next: review the mapping {{ icon("arrow-right") }}</a>
   </div>
 </section>
 {% endif %}
 
-<section class="card" id="mapping">
+{# step 2 #}
+{% if step == 2 %}
+<section class="card step-panel">
   <div class="card-head">
-    <div><h2><span class="step-num {{ 'done' if steps[1].state == 'done' }}">2</span> Review the mapping</h2>
-      <div class="desc">Decide what each source label becomes in the target tool. Showing <code>{{ mapping_source }}</code>.</div></div>
-    <button class="btn btn-secondary btn-sm" type="button" data-modal="llm" {% if job %}disabled{% endif %}>{{ icon("sparkles") }} Suggest with LLM</button>
+    <div><h2>Step 2 · Review the mapping</h2>
+      <div class="desc">Decide what each source label becomes in {{ target_title }}. Nothing is converted until you approve.</div></div>
+    <button class="btn btn-secondary btn-sm" type="button" data-modal="llm" {% if job %}disabled{% endif %}>{{ icon("sparkles") }} Suggest with an LLM</button>
   </div>
   {% if mapping_source == 'mapping.suggested.json' %}
-  <div class="alert alert-warning" style="margin:16px 20px 0">{{ icon("sparkles") }}<div class="grow"><b>LLM suggestions loaded</b>Check every row; nothing is applied until you save or approve.</div></div>
+  <div class="alert alert-warning" style="margin:16px 20px 0">{{ icon("sparkles") }}<div class="grow"><b>LLM suggestions loaded</b>Check every row; nothing is applied until you approve.</div></div>
+  {% endif %}
+  {% if blocking %}
+  <div class="alert alert-danger" style="margin:16px 20px 0">{{ icon("alert") }}<div class="grow"><b>The last conversion was blocked ({{ blocking|length }} issue(s))</b>Change the rules below, or add per-annotation decisions, then approve again. <a href="/runs/{{ run_id }}?step=3">See the issues</a></div></div>
   {% endif %}
   <form method="post" action="/runs/{{ run_id }}/mapping">
     {{ csrf_field(csrf) }}
@@ -130,7 +109,7 @@
       <div class="input-icon">{{ icon("search") }}<input id="map-filter" type="text" placeholder="Filter labels…" aria-label="Filter labels"></div>
       <label class="check"><input id="map-only-review" type="checkbox"> Only labels without a decision</label>
       <span class="spacer"></span>
-      <span class="muted">{{ rows|length }} label(s)</span>
+      <span class="muted">{{ rows|length }} label(s) · showing <code>{{ mapping_source }}</code></span>
     </div>
     <div class="table-wrap"><table class="table map-table" data-mapping>
       <thead><tr><th>Source label</th><th class="num">Occurrences</th><th>Action</th><th>Target label</th><th>Note / evidence</th></tr></thead>
@@ -140,9 +119,9 @@
         <td><span class="kind">{{ row.kind }}</span><br><span class="chip">{{ r.source_label }}</span>
           {% if row.patterns %}<span class="patterns">seen: {% for a, b in row.patterns %}{{ a }} → {{ b }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</td>
         <td class="num">{{ row.count }}</td>
-        <td style="min-width:170px"><select name="action::{{ row.kind }}::{{ r.source_label }}" aria-label="Action for {{ r.source_label }}">{% for a in row.actions %}<option value="{{ a }}" {% if a == r.action %}selected{% endif %}>{{ {"rename": "Rename", "rename_and_swap": "Rename + swap args", "drop": "Drop", "manual_review": "Decide later"}.get(a, a) }}</option>{% endfor %}</select></td>
+        <td style="min-width:170px"><select name="action::{{ row.kind }}::{{ r.source_label }}" aria-label="Action for {{ r.source_label }}">{% for a in row.actions %}<option value="{{ a }}" {% if a == r.action %}selected{% endif %}>{{ {"rename": "Rename", "rename_and_swap": "Rename + swap arguments", "drop": "Drop", "manual_review": "Decide later"}.get(a, a) }}</option>{% endfor %}</select></td>
         <td style="min-width:180px">{% if open_vocab %}<input type="text" name="target::{{ row.kind }}::{{ r.source_label }}" value="{{ r.target_label or '' }}" aria-label="Target for {{ r.source_label }}">
-          {% else %}<select name="target::{{ row.kind }}::{{ r.source_label }}" aria-label="Target for {{ r.source_label }}"><option value="">—</option>{% for t in row.targets %}<option {% if t == r.target_label %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% endif %}</td>
+          {% else %}<select name="target::{{ row.kind }}::{{ r.source_label }}" aria-label="Target for {{ r.source_label }}"><option value="">–</option>{% for t in row.targets %}<option {% if t == r.target_label %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% endif %}</td>
         <td style="min-width:220px"><input type="text" name="note::{{ row.kind }}::{{ r.source_label }}" value="{{ r.note or '' }}" placeholder="Why this decision?" aria-label="Note for {{ r.source_label }}"></td>
       </tr>
       {% endfor %}
@@ -155,74 +134,116 @@
       </details>
     </div>
     <div class="sticky-bar">
+      <a class="btn btn-ghost" href="/runs/{{ run_id }}?step=1">{{ icon("arrow-left") }} Back</a>
       <span class="grow" data-review-count>{% if pending %}{{ pending }} label(s) still need a decision{% else %}Every label has a decision.{% endif %}</span>
-      <span class="muted" style="font-size:12.5px">Recorded as approved by <b>{{ user.username }}</b></span>
-      <button type="submit" name="save" value="1" class="btn btn-secondary" {% if job %}disabled{% endif %}>Save draft</button>
-      <button type="submit" name="convert" value="1" class="btn btn-primary" {% if job %}disabled{% endif %}>{{ icon("check") }} Approve &amp; convert</button>
+      <span class="muted small">Approved as <b>{{ user.username }}</b></span>
+      <button type="submit" name="save" value="1" class="btn btn-secondary" {% if job %}disabled{% endif %}>Save without converting</button>
+      <button type="submit" name="convert" value="1" class="btn btn-primary" {% if job %}disabled{% endif %}>{{ icon("check") }} Approve and build the package</button>
     </div>
   </form>
 </section>
-
-{% if blocking %}
-<section class="card" style="border-color:var(--danger-line)">
-  <div class="card-head"><div><h2 style="color:var(--danger)">{{ icon("alert") }} Blocking issues ({{ blocking|length }})</h2>
-    <div class="desc">The import package is not created while these remain. Fix the mapping or add per-annotation decisions.</div></div></div>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>Code</th><th>Where</th><th>Message</th></tr></thead>
-    <tbody>{% for i in blocking %}<tr><td><span class="badge badge-danger">{{ i.code.value }}</span></td><td><span class="chip">{{ i.path or i.document_id or '—' }}</span></td><td>{{ i.message }}</td></tr>{% endfor %}</tbody>
-  </table></div>
-</section>
 {% endif %}
 
-<section class="card" id="export">
-  <div class="card-head"><div><h2><span class="step-num {{ 'done' if has_pkg }} {{ 'error' if has_draft and not has_pkg }}">3</span> Export</h2>
-    <div class="desc">Import the package into the target tool ({{ target_title }}), then come back for step 4.</div></div></div>
+{# step 3 #}
+{% if step == 3 %}
+<section class="card step-panel">
+  <div class="card-head"><div><h2>Step 3 · Download the package</h2>
+    <div class="desc">The package holds the converted corpus in the {{ target_title }} format, ready to import into the tool.</div></div></div>
   <div class="card-body">
-    {% if not has_pkg and not has_draft %}<div class="alert alert-info">{{ icon("info") }}<div class="grow">Approve the mapping to create the import package.</div></div>{% endif %}
-    {% if has_draft and not has_pkg %}<div class="alert alert-warning">{{ icon("alert") }}<div class="grow"><b>Only a draft package exists</b>Blocking issues remain; the draft is for inspection, not for import.</div></div>{% endif %}
-    {% if gen_config %}<div class="alert alert-info">{{ icon("info") }}<div class="grow"><b>Labeling config generated</b>No labeling config was given, so one was made from the mapped labels. In Label Studio: create a project, paste <code>labeling_config.xml</code> into <i>Settings → Labeling Interface → Code</i>, then import the package.</div></div>{% endif %}
+    {% if has_pkg %}
+    <div class="download-hero">
+      <div>{{ icon("package") }}</div>
+      <div class="grow"><b>Package for {{ target_title }}</b><span>Checked by reading it back: {{ 'no blocking issue' if not blocking else blocking|length ~ ' blocking issue(s)' }}.</span></div>
+      <a class="btn btn-primary" href="/runs/{{ run_id }}/download/package">{{ icon("download") }} Download package</a>
+    </div>
+    <h3 class="sub-title">Then, in {{ target_title }}</h3>
+    <ol class="howto">
+      {% if gen_config %}
+      <li>Create a project and paste the <a href="/runs/{{ run_id }}/download/labeling-config">labeling config</a> (generated from your mapping) into <i>Settings → Labeling Interface → Code</i>.</li>
+      {% elif run.config.target_format == 'inception-xmi' %}
+      <li>Create a project with the layers and tags listed in <code>inception-profile.json</code> inside the package (or use your existing project).</li>
+      {% else %}
+      <li>Open the project that should receive the corpus (its labels must match the mapping).</li>
+      {% endif %}
+      <li>Import the downloaded package into that project.</li>
+      <li>Right away, before anyone annotates, export the whole project and come back for step 4.</li>
+    </ol>
+    {% elif has_draft %}
+    <div class="alert alert-danger">{{ icon("alert") }}<div class="grow"><b>No package yet: {{ blocking|length }} blocking issue(s)</b>A draft was written for inspection only; do not import it. Change the mapping in step 2 to resolve the issues below.</div></div>
+    {% else %}
+    <div class="alert alert-info">{{ icon("info") }}<div class="grow">Approve the mapping in step 2 to build the package.</div></div>
+    {% endif %}
+  </div>
+  {% if blocking %}
+  <div class="card-head card-head-sub"><div><h3 class="danger-text">Blocking issues ({{ blocking|length }})</h3></div></div>
+  <div class="table-wrap table-scroll"><table class="table">
+    <thead><tr><th>Code</th><th>Where</th><th>Message</th></tr></thead>
+    <tbody>{% for i in blocking %}<tr><td>{{ badge(i.code.value, "danger") }}</td><td><span class="chip">{{ i.path or i.document_id or '–' }}</span></td><td>{{ i.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <div class="card-head card-head-sub"><div><h3>Other files of this run</h3></div></div>
+  <div class="card-body">
     <div class="downloads">
-      {% if has_pkg %}<a class="dl primary" href="/runs/{{ run_id }}/download/package">{{ icon("package") }}<span><b>Import package</b><small>{{ target_title }}</small></span></a>
-      {% elif has_draft %}<a class="dl" href="/runs/{{ run_id }}/download/draft-package">{{ icon("package") }}<span><b>Draft package</b><small>not for import</small></span></a>{% endif %}
+      {% if has_draft and not has_pkg %}<a class="dl" href="/runs/{{ run_id }}/download/draft-package">{{ icon("package") }}<span><b>Draft package</b><small>for inspection, not for import</small></span></a>{% endif %}
       {% if gen_config %}<a class="dl" href="/runs/{{ run_id }}/download/labeling-config">{{ icon("format") }}<span><b>Labeling config</b><small>labeling_config.xml</small></span></a>{% endif %}
       {% if approved %}<a class="dl" href="/runs/{{ run_id }}/download/mapping">{{ icon("tag") }}<span><b>Approved mapping</b><small>mapping.approved.json</small></span></a>{% endif %}
-      <a class="dl" href="/runs/{{ run_id }}/download/report.json">{{ icon("file") }}<span><b>Report</b><small>report.json</small></span></a>
+      <a class="dl" href="/runs/{{ run_id }}/download/report.json">{{ icon("file") }}<span><b>Report (JSON)</b><small>report.json</small></span></a>
       <a class="dl" href="/runs/{{ run_id }}/download/manifest">{{ icon("lock") }}<span><b>Run manifest</b><small>hashes and versions</small></span></a>
       {% if mapping.provenance.llm and mapping.provenance.llm.used %}<a class="dl" href="/runs/{{ run_id }}/download/llm-trace">{{ icon("sparkles") }}<span><b>LLM trace</b><small>request and response</small></span></a>{% endif %}
     </div>
   </div>
-</section>
-
-<section class="card" id="verify">
-  <div class="card-head"><div><h2><span class="step-num {{ 'done' if steps[3].state == 'done' }} {{ 'error' if steps[3].state == 'error' }}">4</span> Verify after import</h2>
-    <div class="desc">Export the whole project from the tool right after importing (before any new annotation work) and upload it here.</div></div>
-    <button class="btn btn-primary" type="button" data-modal="verify-modal" {% if not has_pkg or job %}disabled{% endif %}>{{ icon("shield") }} Upload export &amp; verify</button></div>
-  {% if not has_pkg %}<div class="card-body muted">Available once the import package exists.</div>
-  {% elif report and report.verification_level == 'post_import' %}<div class="card-body">
-    <div class="alert {{ 'alert-success' if report.exit_code == 0 else 'alert-danger' }}" style="margin:0">{{ icon("check" if report.exit_code == 0 else "alert") }}<div class="grow">
-      <b>{{ 'The export matches the expected corpus.' if report.exit_code == 0 else 'The export differs from the expected corpus.' }}</b>
-      {% if report.stats.target_tool_version %}Tool version {{ report.stats.target_tool_version }}. {% endif %}<a href="/runs/{{ run_id }}/report" target="_blank" rel="noopener">Open the full report</a></div></div></div>
-  {% endif %}
-</section>
-
-<section class="card">
-  <div class="card-head"><h2>Recent tasks on this run</h2><a class="btn btn-ghost btn-sm" href="/jobs">All tasks {{ icon("chevron") }}</a></div>
-  {% if recent %}
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th>Task</th><th>Status</th><th class="num">Duration</th><th>Detail</th></tr></thead>
-    <tbody>{% for j in recent %}<tr><td class="nowrap" style="text-transform:capitalize">{{ j.kind }}</td><td>{{ job_badge(j.status) }}</td><td class="num">{{ j.elapsed_s }} s</td><td class="text-2">{{ j.error or j.stage }}</td></tr>{% endfor %}</tbody>
-  </table></div>
-  {% else %}<div class="card-body muted">No tasks yet.</div>{% endif %}
-</section>
-
-<section class="card danger-zone">
-  <div class="card-head"><div><h2>Delete this run</h2><div class="desc">Removes the run and all its files. Your datasets are not affected.</div></div>
-    <form method="post" action="/runs/{{ run_id }}/delete" data-confirm="Delete the run “{{ row.name }}” and all its files? This cannot be undone.">{{ csrf_field(csrf) }}
-      <button class="btn btn-danger" type="submit" {% if job %}disabled{% endif %}>{{ icon("trash") }} Delete run</button></form>
+  <div class="step-nav">
+    <a class="btn btn-ghost" href="/runs/{{ run_id }}?step=2">{{ icon("arrow-left") }} Back to the mapping</a>
+    {% if has_pkg %}<a class="btn btn-primary" href="/runs/{{ run_id }}?step=4">Imported it? Next: verify {{ icon("arrow-right") }}</a>{% endif %}
   </div>
 </section>
+{% endif %}
 
-{% call modal("edit-run", "Edit run", "edit", "Name and note are for you; they do not change the transfer.") %}
+{# step 4 #}
+{% if step == 4 %}
+<section class="card step-panel">
+  <div class="card-head"><div><h2>Step 4 · Verify after import</h2>
+    <div class="desc">Upload the export of {{ target_title }}. It is compared with the expected corpus, annotation by annotation.</div></div>
+    {% if report and report.verification_level == 'post_import' %}<button class="btn btn-secondary btn-sm" type="button" data-modal="verify-modal" {% if job %}disabled{% endif %}>{{ icon("upload") }} Verify another export</button>{% endif %}</div>
+  <div class="card-body">
+    {% if report and report.verification_level == 'post_import' %}
+    <div class="alert {{ 'alert-success' if report.exit_code == 0 else 'alert-danger' }}">{{ icon("check" if report.exit_code == 0 else "alert") }}<div class="grow">
+      <b>{{ 'The export matches the expected corpus.' if report.exit_code == 0 else 'The export differs from the expected corpus.' }}</b>
+      {% if report.stats.target_tool_version %}Tool version {{ report.stats.target_tool_version }}. {% endif %}{% if report.exit_code == 0 %}Every annotation was found as expected, including the approved changes.{% else %}The report lists each difference with its document, annotation and the expected and observed values.{% endif %}</div>
+      <a class="btn btn-secondary btn-sm" href="/runs/{{ run_id }}/report">{{ icon("file") }} View report</a></div>
+    {% if outcomes %}
+    <span class="label">Annotations by outcome</span>
+    <div class="outcome-bar" role="img" aria-label="{% for o in outcomes %}{{ o.label }} {{ o.count }}{{ ', ' if not loop.last }}{% endfor %}">
+      {% for o in outcomes %}<i class="o-{{ o.key }}" style="width:{{ o.pct }}%" title="{{ o.label }}: {{ o.count }}"></i>{% endfor %}
+    </div>
+    <div class="legend">{% for o in outcomes %}<span><i class="o-{{ o.key }}"></i>{{ o.label }} <b>{{ o.count }}</b></span>{% endfor %}</div>
+    {% endif %}
+    <div class="kv" style="margin-top:18px">
+      <div><span class="k">Unexpected differences</span><span class="v {{ 'danger-text' if report.summary.unexpected_differences }}">{{ report.summary.unexpected_differences }}</span></div>
+      <div><span class="k">Intended changes</span><span class="v">{{ report.summary.changes_by_kind.values()|sum }}</span></div>
+      <div><span class="k">Blocking issues</span><span class="v {{ 'danger-text' if report.summary.blocking }}">{{ report.summary.blocking }}</span></div>
+      <div><span class="k">Issues (all)</span><span class="v">{{ report.summary.issues_by_code.values()|sum }}</span></div>
+    </div>
+    {% if report.summary.issues_by_code %}
+    <div class="chips" style="margin-top:14px">{% for k, v in report.summary.issues_by_code.items() %}<span class="chip">{{ k }} · {{ v }}</span>{% endfor %}</div>
+    {% endif %}
+    {% else %}
+    <ol class="howto">
+      <li>In {{ target_title }}, export the whole project in its native format (for Label Studio: <i>Export → JSON</i>; for INCEpTION: <i>Export → UIMA CAS XMI</i>).</li>
+      <li>Upload that file here (a ZIP is fine). Do it right after the import, before new annotation work.</li>
+    </ol>
+    <button class="btn btn-primary" type="button" data-modal="verify-modal" {% if not has_pkg or job %}disabled{% endif %}>{{ icon("upload") }} Upload the export and verify</button>
+    {% endif %}
+  </div>
+  <div class="step-nav">
+    <a class="btn btn-ghost" href="/runs/{{ run_id }}?step=3">{{ icon("arrow-left") }} Back to the package</a>
+    <a class="btn btn-ghost" href="/">All runs</a>
+  </div>
+</section>
+{% endif %}
+
+{# dialogs #}
+{% call modal("edit-run", "Rename the run", "edit", "Name and note are for you; they do not change the transfer.") %}
 <form method="post" action="/runs/{{ run_id }}/edit">{{ csrf_field(csrf) }}
   <div class="modal-body">
     <div class="field"><label for="er-name">Name</label><input id="er-name" type="text" name="name" value="{{ row.name }}" required maxlength="200"></div>
@@ -232,7 +253,7 @@
 </form>
 {% endcall %}
 
-{% call modal("retarget", "Change the target", "target", "The source is inspected again for the new target. The mapping, package and verification of this run start over.") %}
+{% call modal("retarget", "Change the target format", "target", "The source is inspected again for the new target. The mapping, package and verification of this run start over.") %}
 <form method="post" action="/runs/{{ run_id }}/retarget" enctype="multipart/form-data" data-upload>{{ csrf_field(csrf) }}
   <div class="modal-body">
     <div class="field"><label for="rt-format">Target format</label>
@@ -272,5 +293,17 @@
   </div>
   <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("shield") }} Verify</button></div>
 </form>
+{% endcall %}
+
+{% call modal("activity", "Task history", "activity", "The last tasks run on this run.", size="lg") %}
+<div class="modal-body flush">
+  {% if recent %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Task</th><th>Status</th><th class="num">Duration</th><th>Detail</th></tr></thead>
+    <tbody>{% for j in recent %}<tr><td class="nowrap" style="text-transform:capitalize">{{ j.kind }}</td><td>{{ job_badge(j.status) }}</td><td class="num">{{ j.elapsed_s }} s</td><td class="text-2">{{ j.error or j.stage }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted" style="padding:20px 22px">No tasks yet.</p>{% endif %}
+</div>
+<div class="modal-foot"><a class="btn btn-ghost" href="/jobs">All tasks</a><button class="btn btn-secondary" type="button" data-close>Close</button></div>
 {% endcall %}
 {% endblock %}

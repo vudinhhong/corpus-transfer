@@ -10,14 +10,18 @@
   {% if no_users %}<div class="alert alert-warning">{{ icon("info") }}<div class="grow"><b>No account exists yet</b>
     Create the first administrator on the server with <code>corpus-transfer user add &lt;name&gt; --admin</code>,
     or set <code>CT_ADMIN_USER</code> and <code>CT_ADMIN_PASSWORD</code>.</div></div>{% endif %}
+  {% if google %}
+  <a class="btn btn-secondary btn-block btn-google" href="/auth/google{{ '?invite=' ~ token if token else '' }}"><svg class="ic" aria-hidden="true"><use href="#i-google"></use></svg> Sign in with Google</a>
+  <div class="auth-or"><span>or</span></div>
+  {% endif %}
   <form method="post" action="/login">
-    <div class="field"><label for="u">User name</label><input id="u" type="text" name="username" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="u">User name or email</label><input id="u" type="text" name="username" autocomplete="username" required autofocus></div>
     <div class="field"><label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
     <button class="btn btn-primary btn-block" type="submit">Sign in</button>
   </form>
   {% if signup %}<div class="auth-foot">No account yet? <a href="/signup">Create one</a></div>{% endif %}
   <ul class="auth-points">
-    <li>{{ icon("check") }} Your datasets, runs and LLM settings are private to you</li>
+    <li>{{ icon("check") }} Your runs and settings are private; datasets too, unless you share them</li>
     <li>{{ icon("check") }} Every transfer is checked against the target tool's own export</li>
   </ul>
 </div>

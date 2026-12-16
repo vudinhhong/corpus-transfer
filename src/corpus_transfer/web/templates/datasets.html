@@ -1,36 +1,121 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, badge, empty, file_drop, csrf_field, modal, format_select %}
+{% from "_macros.html" import icon, badge, empty, file_drop, csrf_field, modal, format_select, job_card %}
 {% block title %}Datasets{% endblock %}
 {% block body %}
 <div class="page-head"><div><h1>Datasets</h1>
-  <p class="sub">Upload a corpus once and start any number of runs from it. Datasets are private to your account; each run works on its own copy.</p></div>
-  <div class="actions"><button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button></div></div>
+  <p class="sub">Upload a corpus or import one from Hugging Face, then start any number of runs from it. Datasets are private unless you share them or make them public; each run works on its own copy.</p></div>
+  <div class="actions">
+    <button class="btn btn-secondary" type="button" data-modal="hub">{{ icon("search") }} Import from Hugging Face</button>
+    <button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button></div></div>
 
+{% for j in imports %}{{ job_card(j, "go", csrf=csrf) }}{% endfor %}
+
+{% set scope_names = {"mine": "My datasets", "shared": "Shared with me", "public": "Public"} %}
+<nav class="tabs" aria-label="Which datasets">
+  {% for sc in ("mine", "shared", "public") %}<a href="/datasets?scope={{ sc }}" class="{{ 'active' if scope == sc }}">{{ icon({"mine": "database", "shared": "users", "public": "external"}[sc]) }} {{ scope_names[sc] }} <span class="count">{{ "{:,}".format(counts[sc]) }}</span></a>{% endfor %}
+  {% if counts.invites or scope == "invites" %}<a href="/datasets?scope=invites" class="{{ 'active' if scope == 'invites' }}">{{ icon("mail") }} Invitations <span class="count">{{ counts.invites }}</span></a>{% endif %}
+</nav>
+
+{% if scope == "invites" %}
+{% if cancelled %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">The invitation to {{ cancelled }} was cancelled: the link no longer works.</div></div>{% endif %}
+{% if share_msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ share_msg }}</div></div>{% endif %}
+{% if share_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ share_error }}</div></div>{% endif %}
+{% if invite_link %}<div class="card"><div class="card-body"><div class="field" style="margin:0"><label for="ilink">Invitation link</label>
+  <div class="copy-row"><input id="ilink" type="text" value="{{ invite_link }}" readonly data-select-all>
+    <button class="btn btn-secondary" type="button" data-copy="#ilink">{{ icon("copy") }} Copy</button></div>
+  <span class="hint">Whoever opens it can set up the account for that email: send it to that person only.</span></div></div></div>{% endif %}
 <div class="card">
-  {% if datasets %}
+  <form class="toolbar" method="get" action="/datasets">
+    <input type="hidden" name="scope" value="invites">
+    <div class="input-icon">{{ icon("search") }}<input type="search" name="q" value="{{ q }}" placeholder="Email or dataset" aria-label="Search invitations"></div>
+    <button class="btn btn-secondary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-ghost" href="/datasets?scope=invites">Clear</a>{% endif %}
+    <span class="spacer"></span><span class="muted small">People you invited who have not set up their account yet</span>
+  </form>
+  {% if invites %}
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Name</th><th>Format</th><th>Schema</th><th class="num">Size</th><th>Added</th><th></th></tr></thead>
+    <thead><tr><th>Email</th><th>Dataset</th><th>Last link sent</th><th>Link</th><th></th></tr></thead>
     <tbody>
-    {% for d in datasets %}
+    {% for i in invites %}
     <tr>
-      <td><span class="row-link">{{ d.name }}</span><span class="sub-id">{{ d.id }}</span></td>
-      <td><span title="{{ d.format }}">{{ badge(d.format_title, "primary") }}</span></td>
-      <td>{% if d.has_schema %}{{ badge("included", "success", true) }}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="num">{{ d.size }}</td>
-      <td class="muted nowrap">{{ d.created }}</td>
-      <td class="actions-cell">
-        <form method="post" action="/datasets/{{ d.id }}/delete" data-confirm="Delete dataset {{ d.name }}? Runs created from it keep their copy.">{{ csrf_field(csrf) }}
-          <button class="btn btn-ghost btn-sm" type="submit" aria-label="Delete {{ d.name }}" title="Delete">{{ icon("trash") }}</button></form>
+      <td><b>{{ i.email }}</b></td>
+      <td><a class="row-link" href="/datasets/{{ i.dataset_id }}">{{ i.dataset_name }}</a></td>
+      <td class="muted small nowrap">{{ i.sent or "–" }}</td>
+      <td class="nowrap">{% if i.expired %}{{ badge("expired", "danger") }}{% else %}{{ badge("valid until " ~ i.expires, "warning") }}{% endif %}</td>
+      <td class="actions-cell nowrap">
+        <form method="post" action="/datasets/{{ i.dataset_id }}/invites/{{ i.user_id }}/resend">{{ csrf_field(csrf) }}<input type="hidden" name="back" value="list">
+          <button class="btn btn-secondary btn-sm" type="submit" title="Send a new link; earlier links stop working">{{ icon("mail") }} Resend</button></form>
+        <form method="post" action="/datasets/{{ i.dataset_id }}/unshare/{{ i.user_id }}" data-confirm="Cancel the invitation to {{ i.email }} for “{{ i.dataset_name }}”? The link stops working.">{{ csrf_field(csrf) }}<input type="hidden" name="back" value="list">
+          <button class="btn btn-ghost btn-sm danger-text" type="submit">{{ icon("x") }} Cancel</button></form>
       </td>
     </tr>
     {% endfor %}
     </tbody>
   </table></div>
+  {% elif q %}
+  <div class="card-body muted">No invitation matches “{{ q }}”.</div>
   {% else %}
-  {% call empty("database", "No datasets yet", "Upload a corpus once to reuse it across runs.") %}
-    <button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button>{% endcall %}
+  {% call empty("mail", "No invitation waiting", "When you share a dataset with an email that has no account, the invitation shows here until it is accepted.") %}{% endcall %}
   {% endif %}
 </div>
+{% else %}
+
+<div class="card">
+  <form class="toolbar" method="get" action="/datasets">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <div class="input-icon">{{ icon("search") }}<input type="search" name="q" value="{{ q }}" placeholder="{{ 'Name or note' if scope == 'mine' else 'Name, note or owner' }}" aria-label="Search datasets"></div>
+    <button class="btn btn-secondary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-ghost" href="/datasets?scope={{ scope }}">Clear</a>{% endif %}
+    <span class="spacer"></span><span class="muted small">{{ "{:,}".format(total) }} dataset(s)</span>
+  </form>
+  {% if datasets %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th>{% if scope != "mine" %}<th>Owner</th>{% else %}<th>Access</th>{% endif %}<th>Format</th><th>Contents</th><th>Origin</th><th></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+    <tr {% if d.id == added %}class="row-new"{% endif %}>
+      <td><a class="row-link" href="/datasets/{{ d.id }}">{{ d.name }}</a>
+        {% if d.note %}<div class="muted small clamp2">{{ d.note }}</div>{% endif %}<div class="sub-id" title="Added {{ d.created }}">{% if not d.note %}{{ d.id }} · {% endif %}{{ d.created[:10] }}</div></td>
+      {% if scope != "mine" %}<td>{{ d.owner_name }}</td>
+      {% else %}<td class="ds-access">{% if d.visibility == "public" %}{{ badge("Public", "success") }}{% elif not d.share_count %}<span class="muted small nowrap">{{ icon("lock") }} Private</span>{% endif %}
+        {% if d.share_count %}<a class="ds-people nowrap" href="/datasets/{{ d.id }}?people=1" title="Shared with {{ d.share_names }}">{{ icon("users") }} {{ d.share_count }} {{ "person" if d.share_count == 1 else "people" }}</a>{% endif %}</td>{% endif %}
+      <td><span title="{{ d.format }}">{{ badge(d.format_title, "primary") }}</span></td>
+      <td class="ds-stats">{% if d.summary %}{{ "{:,}".format(d.summary.documents) }} docs · {{ d.size }}<div class="muted small">{{ "{:,}".format(d.summary.spans) }} spans · {{ d.summary.span_labels|length }} labels</div>
+        {% else %}{{ d.size }}<div><a class="muted small" href="/datasets/{{ d.id }}">not analysed</a></div>{% endif %}</td>
+      <td class="ds-origin">{% if d.hub %}<a href="https://huggingface.co/datasets/{{ d.hub.id }}" target="_blank" rel="noopener noreferrer">{{ icon("external") }} Hugging Face</a>
+        {% if d.hub.via == "files" %}<div class="muted small clamp2">{{ d.hub.files|length }} file(s) downloaded: {{ d.hub.files|join(", ")|truncate(90) }}{% if d.hub.subpath %} · using {{ d.hub.subpath }}{% endif %}</div>
+        {% else %}<div class="muted small clamp2">{{ d.hub.config }} · {% for sp, n in d.hub.splits.items() %}{{ sp }} {{ "{:,}".format(n) }}{{ ", " if not loop.last }}{% endfor %} rows{% if d.hub.limit %} (first {{ "{:,}".format(d.hub.limit) }} per split at most){% endif %}{% if d.hub.via == "parquet" %} · from the Parquet copy{% endif %}</div>{% endif %}
+        {% else %}<span class="muted">Upload</span>{% if d.has_schema %} {{ badge("with schema", "success") }}{% endif %}{% endif %}</td>
+      <td class="actions-cell nowrap">
+        <a class="btn btn-ghost btn-sm" href="/?dataset={{ d.id }}" title="New run from it" aria-label="New run from {{ d.name }}">{{ icon("plus") }}</a>
+        <a class="btn btn-ghost btn-sm" href="/datasets/{{ d.id }}/download" title="Download ZIP" aria-label="Download {{ d.name }} as ZIP">{{ icon("download") }}</a>
+        {% if d.mine %}<form method="post" action="/datasets/{{ d.id }}/delete" data-confirm="Delete dataset {{ d.name }}? Runs created from it keep their copy.">{{ csrf_field(csrf) }}
+          <button class="btn btn-ghost btn-sm" type="submit" aria-label="Delete {{ d.name }}" title="Delete">{{ icon("trash") }}</button></form>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if pages > 1 %}
+  <div class="card-foot pager">
+    {% if page > 1 %}<a class="btn btn-secondary btn-sm" href="/datasets?scope={{ scope }}&q={{ q|urlencode }}&page={{ page - 1 }}">{{ icon("arrow-left") }} Previous</a>{% else %}<span></span>{% endif %}
+    <span class="muted small">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-secondary btn-sm" href="/datasets?scope={{ scope }}&q={{ q|urlencode }}&page={{ page + 1 }}">Next {{ icon("arrow-right") }}</a>{% else %}<span></span>{% endif %}
+  </div>
+  {% endif %}
+  {% elif q %}
+  <div class="card-body muted">No dataset matches “{{ q }}”.</div>
+  {% elif scope == "mine" %}
+  {% call empty("database", "No datasets yet", "Upload a corpus or import one from Hugging Face to reuse it across runs.") %}
+    <button class="btn btn-secondary" type="button" data-modal="hub">{{ icon("search") }} Import from Hugging Face</button>
+    <button class="btn btn-primary" type="button" data-modal="upload">{{ icon("upload") }} Upload dataset</button>{% endcall %}
+  {% elif scope == "shared" %}
+  {% call empty("users", "Nothing shared with you", "When someone shares a dataset with you, it appears here.") %}{% endcall %}
+  {% else %}
+  {% call empty("external", "No public dataset", "Datasets their owners make public for everyone on this server appear here.") %}{% endcall %}
+  {% endif %}
+</div>
+{% endif %}
 
 {% call modal("upload", "Upload a dataset", "upload", "Up to 512 MB. ZIP archives are unpacked safely on the server.", "", open_new) %}
 <form method="post" action="/datasets" enctype="multipart/form-data" data-upload>
@@ -46,6 +131,63 @@
     <div class="upload-status"><div class="row"><span class="up-text"></span><span class="up-pct"></span></div><div class="progress"><i></i></div></div>
   </div>
   <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{{ icon("upload") }} Upload dataset</button></div>
+</form>
+{% endcall %}
+{% call modal("hub", "Import from Hugging Face", "search", "Rows are read part by part and converted as they arrive; datasets that cannot be read that way can be imported from their data files.", "lg") %}
+<form method="post" action="/datasets/hub" data-hub>
+  {{ csrf_field(csrf) }}
+  <div class="modal-body">
+    <div class="hub-step" data-hub-search>
+      <div class="form-row hub-searchbar">
+        <div class="field"><label for="hq">Search the Hub</label>
+          <div class="input-icon">{{ icon("search") }}<input id="hq" type="search" placeholder="e.g. wikiann, few-nerd, vietnamese ner" autocomplete="off" data-hub-q></div></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" data-hub-any> Show datasets of any task</label></div>
+      </div>
+      <div class="hub-status muted" data-hub-status>Type at least two letters. Results are sorted by downloads.</div>
+      <ul class="hub-results" data-hub-results></ul>
+      {% if not has_hf_token %}<div class="alert alert-info" style="margin:12px 0 0">{{ icon("key") }}<div class="grow">Gated or private datasets need your Hugging Face token. <a href="/settings#hf">Add it in Settings</a>.</div></div>{% endif %}
+    </div>
+
+    <div class="hub-step" data-hub-config hidden>
+      <div class="hub-picked">
+        <div class="grow"><div class="muted small">Dataset</div><b data-hub-name></b> <a data-hub-link target="_blank" rel="noopener noreferrer">{{ icon("external") }} view on the Hub</a></div>
+        <button class="btn btn-ghost btn-sm" type="button" data-hub-back>{{ icon("arrow-left") }} Choose another</button>
+      </div>
+      <input type="hidden" name="hub_id" data-hub-id><input type="hidden" name="via" data-hub-via>
+      <div class="hub-status" data-hub-cstatus></div>
+      <div class="hub-source" data-hub-source hidden></div>
+      <div class="hub-switch" data-hub-switch hidden><button class="btn btn-secondary btn-sm" type="button" data-hub-tofiles>{{ icon("download") }} Download the data files instead</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-hub-torows>{{ icon("arrow-left") }} Back to reading rows</button></div>
+      <div data-hub-filebox hidden>
+        <div class="field"><span class="label">Files to download</span>
+          <div class="hub-files" data-hub-files></div>
+          <span class="hint">Scripts and documents are not listed. ZIP archives are unpacked after the download. At most {{ "{:,}".format(hf_max_download_mb) }} MB per import.</span></div>
+        <div class="form-row">
+          <div class="field"><label for="hfmt">Format of these files</label>{{ format_select("format", format_groups, "brat", "hfmt") }}</div>
+          <div class="field"><label for="hn2">Name in your library</label><input id="hn2" type="text" name="name" maxlength="200" placeholder="defaults to the dataset id" data-hub-dname2 disabled></div>
+        </div>
+        <div class="field"><label for="hsp">Use only this folder or file (optional)</label><input id="hsp" type="text" name="subpath" maxlength="300" placeholder="e.g. CDR_Data/CDR_Data/CDR.Corpus.v010516" disabled>
+          <span class="hint">A path inside the download, when the archive also holds documentation, other tools' output or other formats. A ZIP is unpacked into a folder named after it. If the path is wrong, the task lists the folders it found.</span></div>
+      </div>
+      <div data-hub-fields hidden>
+        <div class="form-row">
+          <div class="field"><label for="hc">Config (subset)</label><select id="hc" name="config" data-hub-cfg></select></div>
+          <div class="field"><label for="hn">Name in your library</label><input id="hn" type="text" name="name" maxlength="200" placeholder="defaults to the dataset id" data-hub-dname></div>
+        </div>
+        <div class="field"><span class="label">Splits</span><div class="chips" data-hub-splits></div></div>
+        <div class="form-row">
+          <div class="field"><label for="htk">Tokens field</label><select id="htk" name="tokens_field" data-hub-tok></select></div>
+          <div class="field"><label for="htg">Tags field</label><select id="htg" name="tags_field" data-hub-tag></select></div>
+        </div>
+        <div class="hub-tags muted small" data-hub-tagnames></div>
+        <div class="field"><label for="hl">Rows per split, at most</label>
+          <input id="hl" type="number" name="limit" min="1" max="{{ hf_max_rows }}" value="1000" required>
+          <span class="hint">Large splits can be imported in part: only the first rows are fetched. The server allows up to {{ "{:,}".format(hf_max_rows) }} rows per split.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button>
+    <button class="btn btn-primary" type="submit" data-hub-go disabled>{{ icon("download") }} Import in the background</button></div>
 </form>
 {% endcall %}
 {% endblock %}

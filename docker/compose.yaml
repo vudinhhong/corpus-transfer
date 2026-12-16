@@ -32,6 +32,19 @@ services:
       CT_ALLOW_SIGNUP: ${CT_ALLOW_SIGNUP:-false}   # true: visitors may create accounts
       CT_LLM_ALLOW_PRIVATE: ${CT_LLM_ALLOW_PRIVATE:-false}  # true: users may use LLM endpoints on private IPs
       CT_JOB_TIMEOUT: ${CT_JOB_TIMEOUT:-7200}      # seconds before a task is stopped
+      CT_HF_MAX_ROWS: ${CT_HF_MAX_ROWS:-200000}    # most rows per split in a Hugging Face import
+      CT_HF_MAX_DOWNLOAD_MB: ${CT_HF_MAX_DOWNLOAD_MB:-2048}  # most repository files per Hugging Face import
+      HF_HOME: /tmp/huggingface                    # huggingface_hub cache; each user's token comes from Settings
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      CT_PUBLIC_URL: ${CT_PUBLIC_URL:-}            # address in invitation links, e.g. https://ct.example.org
+      CT_ALLOW_INVITES: ${CT_ALLOW_INVITES:-true}  # false: datasets can be shared only with existing accounts
+      CT_INVITES_PER_DAY: ${CT_INVITES_PER_DAY:-30}  # invitations one account may send in 24 hours
+      CT_SMTP_HOST: ${CT_SMTP_HOST:-}              # empty: no email; the sharer gets the invitation link to pass on
+      CT_SMTP_PORT: ${CT_SMTP_PORT:-}              # default 587, or 465 with ssl
+      CT_SMTP_SECURITY: ${CT_SMTP_SECURITY:-starttls}  # starttls, ssl or none
+      CT_SMTP_USER: ${CT_SMTP_USER:-}
+      CT_SMTP_PASSWORD: ${CT_SMTP_PASSWORD:-}
+      CT_SMTP_FROM: ${CT_SMTP_FROM:-}              # sender address, default CT_SMTP_USER
       CT_WORKER_CONCURRENCY: ${CT_WORKER_CONCURRENCY:-2}  # tasks at once per worker container
       # No server-wide LLM: each account configures its own endpoint in Settings.
     depends_on: {redis: {condition: service_healthy}}

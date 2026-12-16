@@ -26,16 +26,23 @@
 </form>
 
 <div>
-<form class="card" method="post" action="/settings/password">
+<form class="card" method="post" action="/settings/hf" id="hf">
   {{ csrf_field(csrf) }}
-  <div class="card-head"><div><h2>{{ icon("lock") }} Password</h2><div class="desc">Changing it signs out your other sessions.</div></div></div>
+  <div class="card-head"><div><h2>{{ icon("key") }} Hugging Face token</h2>
+    <div class="desc">Used only when you search or import datasets from the Hugging Face Hub.</div></div>
+    {% if has_hf_token %}{{ badge("stored, encrypted", "success", true) }}{% else %}{{ badge("not set", "neutral", true) }}{% endif %}</div>
   <div class="card-body">
-    <div class="field"><label for="cp">Current password</label><input id="cp" type="password" name="current" autocomplete="current-password" required></div>
-    <div class="field"><label for="np">New password</label><input id="np" type="password" name="new" autocomplete="new-password" required minlength="10"><span class="hint">At least 10 characters.</span></div>
-    <div class="field"><label for="np2">Repeat the new password</label><input id="np2" type="password" name="new2" autocomplete="new-password" required></div>
+    <div class="field"><label for="hft">Access token</label>
+      <div class="input-icon">{{ icon("key") }}<input id="hft" type="password" name="token" autocomplete="off" required pattern="hf_[A-Za-z0-9]{20,}" placeholder="{{ 'enter a new token to replace the stored one' if has_hf_token else 'hf_…' }}"></div>
+      <span class="hint">Public datasets work without it. It is needed for gated datasets (accept their terms on huggingface.co first) and for your private ones, and it gives a higher rate limit. A <b>read</b> token is enough: create one at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a>. Stored encrypted; never shown again.</span></div>
   </div>
-  <div class="card-foot"><button class="btn btn-primary" type="submit">Change password</button></div>
+  <div class="card-foot">
+    <button class="btn btn-primary" type="submit">Save token</button>
+    {% if has_hf_token %}<button class="btn btn-ghost" type="submit" form="hf-clear">{{ icon("trash") }} Remove the token</button>{% endif %}
+  </div>
 </form>
+{% if has_hf_token %}<form id="hf-clear" method="post" action="/settings/hf/clear" data-confirm="Remove your Hugging Face token?">{{ csrf_field(csrf) }}</form>{% endif %}
+
 {% if llm %}
 <div class="card danger-zone"><div class="card-head"><div><h2>Remove LLM settings</h2><div class="desc">Deletes your endpoint, model and stored key.</div></div>
   <form method="post" action="/settings/llm/clear" data-confirm="Remove your LLM settings and the stored key?">{{ csrf_field(csrf) }}<button class="btn btn-danger" type="submit">{{ icon("trash") }} Remove</button></form></div></div>

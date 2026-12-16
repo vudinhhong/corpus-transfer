@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, job_card, csrf_field, modal, format_select, empty %}
+{% block title %}{{ ds.name }}{% endblock %}
+{% block body %}
+{% set sev_tone = {"blocking": "danger", "error": "danger", "warning": "warning", "info": "neutral"} %}
+{% set base = "/datasets/" ~ ds.id %}
+<div class="crumbs"><a href="/datasets">Datasets</a> {{ icon("chevron") }} <span>{{ ds.name }}</span></div>
+<div class="page-head">
+  <div>
+    <h1>{{ ds.name }}</h1>
+    <div class="meta">
+      {% if ds.access == "owner" %}<button class="badge-btn" type="button" data-modal="people" title="Who can open it">{% if ds.visibility == "public" %}{{ badge("Public", "success", true) }}{% elif shares %}{{ badge("Shared with " ~ shares|length ~ (" person" if shares|length == 1 else " people"), "info", true) }}{% else %}{{ badge("Private", "neutral", true) }}{% endif %}</button>
+      {% elif ds.access == "shared" %}{{ badge("Shared with you by " ~ ds.owner_name, "info", true) }}
+      {% else %}{{ badge("Public · by " ~ ds.owner_name, "success", true) }}{% endif %}
+      <span title="{{ ds.format }}">{{ badge(ds.format_title, "primary") }}</span>
+      {% if hub %}<a href="https://huggingface.co/datasets/{{ hub.id }}" target="_blank" rel="noopener noreferrer">{{ icon("external") }} {{ hub.id }}</a>
+      {% else %}<span>{{ icon("upload") }} Uploaded</span>{% endif %}
+      <span>{{ icon("database") }} {{ ds.size }}</span>
+      <span>{{ icon("clock") }} {{ ds.created }}</span>
+      <span class="chip">{{ ds.id }}</span>
+    </div>
+    {% if ds.note %}<p class="sub run-note">{{ ds.note }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ base }}/download">{{ icon("download") }} Download ZIP</a>
+    {% if owner %}<button class="btn btn-secondary" type="button" data-modal="people">{{ icon("users") }} Share</button>{% endif %}
+    <a class="btn btn-primary" href="/?dataset={{ ds.id }}">{{ icon("plus") }} New run from it</a>
+    {% if ds.access == "shared" %}
+    <form method="post" action="{{ base }}/leave" data-confirm="Take “{{ ds.name }}” off your list? You can open it again only if {{ ds.owner_name }} shares it with you again.">{{ csrf_field(csrf) }}
+      <button class="btn btn-ghost" type="submit">{{ icon("logout") }} Leave</button></form>
+    {% endif %}
+    {% if owner %}
+    <details class="menu">
+      <summary class="btn btn-secondary" aria-label="More actions">{{ icon("more") }} More</summary>
+      <div class="menu-panel">
+        <button class="menu-item" type="button" data-modal="edit-ds">{{ icon("edit") }} Rename, note or format</button>
+        <form method="post" action="{{ base }}/analyse">{{ csrf_field(csrf) }}
+          <button class="menu-item" type="submit" {% if job %}disabled{% endif %}>{{ icon("refresh") }} Analyse again</button></form>
+        <div class="menu-sep"></div>
+        <form method="post" action="{{ base }}/delete" data-confirm="Delete the dataset “{{ ds.name }}”? Runs created from it keep their own copy. This cannot be undone.">{{ csrf_field(csrf) }}
+          <button class="menu-item danger" type="submit" {% if job %}disabled{% endif %}>{{ icon("trash") }} Delete this dataset</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+{% if job %}{{ job_card(job, "reload", csrf=csrf) }}{% endif %}
+{% if removed %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ removed }} can no longer open this dataset{% if "@" in removed %}, and the invitation link no longer works{% endif %}.</div></div>{% endif %}
+{% if owner and shares %}
+<div class="card">
+  <div class="card-head"><div><h2>People with access</h2><div class="desc">They can view and download this dataset and start runs from it.{% if ds.visibility == "public" %} It is also public: every user of this server can open it.{% endif %}</div></div>
+    <button class="btn btn-secondary btn-sm" type="button" data-modal="people">{{ icon("plus") }} Add people</button></div>
+  <ul class="people-list people-list-page">{% for p in shares %}<li>
+    <span class="avatar">{{ (p.username if p.active else p.email)[:2] }}</span>
+    {% set inv = invites.get(p.user_id) %}
+    <span class="grow">{% if p.active %}<b>{{ p.username }}</b>{% if p.email %}<span class="muted small"> · {{ p.email }}</span>{% endif %}{% else %}<b>{{ p.email }}</b> {{ badge("invited", "warning") }}{% endif %}</span>
+    {% if inv %}<span class="small nowrap {{ 'danger-text' if inv.expired else 'muted' }}">{{ "link expired" if inv.expired else "link valid until " ~ inv.expires }}</span>
+    <form method="post" action="{{ base }}/invites/{{ p.user_id }}/resend">{{ csrf_field(csrf) }}<input type="hidden" name="back" value="page">
+      <button class="btn btn-ghost btn-sm" type="submit" title="Send a new link; earlier links stop working">{{ icon("mail") }} Resend</button></form>
+    <form method="post" action="{{ base }}/unshare/{{ p.user_id }}" data-confirm="Cancel the invitation to {{ p.email }}? The link stops working.">{{ csrf_field(csrf) }}<input type="hidden" name="back" value="page">
+      <button class="btn btn-ghost btn-sm danger-text" type="submit">{{ icon("x") }} Cancel invitation</button></form>
+    {% else %}<span class="muted small nowrap">added {{ p.added }}</span>
+    <form method="post" action="{{ base }}/unshare/{{ p.user_id }}" data-confirm="Remove {{ p.username if p.active else p.email }}? They can no longer open this dataset.">{{ csrf_field(csrf) }}<input type="hidden" name="back" value="page">
+      <button class="btn btn-ghost btn-sm danger-text" type="submit">{{ icon("trash") }} Remove</button></form>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if analysis_error and not job %}
+<div class="alert alert-danger">{{ icon("alert") }}<div class="grow"><b>The dataset could not be read as {{ ds.format_title }}</b>{{ analysis_error }}
+  {% if owner %}<div class="small" style="margin-top:4px">If the format is wrong, change it: the dataset is read again.</div>{% endif %}</div>
+  {% if owner %}<button class="btn btn-secondary btn-sm" type="button" data-modal="edit-ds">{{ icon("format") }} Change the format</button>{% endif %}</div>
+{% endif %}
+
+{% if not summary %}
+  {% if not job and not analysis_error and owner %}
+  <div class="card">{% call empty("database", "Not analysed yet", "Read the dataset once to see its documents, labels and any problem in the files. It runs in the background.") %}
+    <form method="post" action="{{ base }}/analyse">{{ csrf_field(csrf) }}<button class="btn btn-primary" type="submit">{{ icon("search") }} Analyse the dataset</button></form>{% endcall %}</div>
+  {% elif not owner %}
+  <div class="card">{% call empty("database", "Not analysed yet", "Its owner has not analysed this dataset yet. You can still download it or start a run from it.") %}{% endcall %}</div>
+  {% endif %}
+{% else %}
+<nav class="tabs" aria-label="Dataset views">
+  <a href="{{ base }}" class="{{ 'active' if tab == 'overview' }}">{{ icon("info") }} Overview</a>
+  <a href="{{ base }}?tab=documents" class="{{ 'active' if tab == 'documents' }}">{{ icon("file") }} Documents <span class="count">{{ "{:,}".format(summary.documents) }}</span></a>
+  <a href="{{ base }}?tab=files" class="{{ 'active' if tab == 'files' }}">{{ icon("database") }} Files</a>
+</nav>
+
+{% if tab == "overview" %}
+<div class="card">
+  <div class="card-head"><div><h2>Contents</h2><div class="desc">Read as {{ ds.format_title }}. Counts cover the whole dataset.</div></div></div>
+  <div class="card-body">
+    <div class="kv">
+      <div><span class="k">Documents</span><span class="v">{{ "{:,}".format(summary.documents) }}</span></div>
+      <div><span class="k">Spans</span><span class="v">{{ "{:,}".format(summary.spans) }}</span></div>
+      <div><span class="k">Relations</span><span class="v">{{ "{:,}".format(summary.relations) }}</span></div>
+      <div><span class="k">Labels</span><span class="v">{{ summary.span_labels|length }} <small>span</small> · {{ summary.relation_labels|length }} <small>relation</small></span></div>
+      <div><span class="k">Characters</span><span class="v">{{ "{:,}".format(summary.characters) }}</span></div>
+      <div><span class="k">Documents without annotations</span><span class="v">{{ "{:,}".format(summary.empty_documents) }}</span></div>
+    </div>
+    {% if summary.structures %}
+    <div class="sub-title">Structures</div>
+    <div class="chips">{% for k, n in summary.structures.items() %}<span class="chip">{{ k }} · {{ "{:,}".format(n) }}</span>{% endfor %}</div>
+    {% endif %}
+    {% if summary.attributes %}
+    <div class="sub-title">Span attributes</div>
+    <div class="chips">{% for k, n in summary.attributes.items() %}<span class="chip">{{ k }} · {{ "{:,}".format(n) }}</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  {% for kind, items in (("Span labels", summary.span_labels), ("Relation labels", summary.relation_labels)) %}
+  <div class="card">
+    <div class="card-head"><div><h2>{{ kind }} ({{ items|length }})</h2><div class="desc">Annotations per label, and how many documents use it.{% if kind == "Span labels" %} Click a label to list its documents.{% endif %}</div></div></div>
+    {% if items %}
+    <div class="table-scroll"><table class="table table-compact label-table">
+      <thead><tr><th>Label</th><th class="num">Annotations</th><th class="num">Documents</th><th class="bar-col"><span class="sr-only">Share</span></th></tr></thead>
+      <tbody>{% for x in items %}<tr>
+        <td>{% if kind == "Span labels" %}<a class="lab lc{{ colors[x.label] }}" href="{{ base }}?tab=documents&label={{ x.label|urlencode }}">{{ x.label }}</a>{% else %}<span class="chip chip-rel">{{ x.label }}</span>{% endif %}</td>
+        <td class="num">{{ "{:,}".format(x.count) }}</td><td class="num">{{ "{:,}".format(x.documents) }}</td>
+        <td class="bar-col"><span class="hbar" title="{{ (100 * x.count / top)|round(1) }}% of the largest label"><i style="width:{{ (100 * x.count / top)|round(1) }}%"></i></span></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="card-body"><span class="muted">None.</span></div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Problems found while reading ({{ "{:,}".format(summary.issue_count) }})</h2>
+    <div class="desc">The same checks as step 1 of a run. Blocking problems stop a conversion until the mapping decides them.</div></div>
+    {% if summary.issues_by_severity %}<div class="chips">{% for k, n in summary.issues_by_severity.items() %}{{ badge(k ~ " · " ~ "{:,}".format(n), sev_tone.get(k, "neutral")) }}{% endfor %}</div>{% endif %}</div>
+  {% if summary.issues %}
+  <div class="table-scroll tall"><table class="table table-compact">
+    <thead><tr><th>Severity</th><th>Code</th><th>Where</th><th>Message</th></tr></thead>
+    <tbody>{% for i in summary.issues %}<tr><td>{{ badge(i.severity, sev_tone.get(i.severity, "neutral")) }}</td><td class="mono small">{{ i.code }}</td>
+      <td><span class="chip">{{ i.path or i.document_id or "—" }}</span>{% if i.origin and i.origin.file %}<div class="muted small">{{ i.origin.file }}{% if i.origin.locator %} · {{ i.origin.locator }}{% endif %}</div>{% endif %}</td>
+      <td>{{ i.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if summary.issue_count > summary.issues|length %}<div class="card-foot muted small">Showing the first {{ summary.issues|length }}. A run lists all of them in its report.</div>{% endif %}
+  {% else %}<div class="card-body"><div class="alert alert-success" style="margin:0">{{ icon("check") }}<div class="grow">No problem was found.</div></div></div>{% endif %}
+</div>
+{% endif %}
+
+{% if tab == "documents" %}
+{% if doc %}
+<div class="card">
+  <div class="card-head">
+    <div><h2>{{ doc.id }}</h2><div class="desc">Document {{ doc_i + 1 }} of {{ "{:,}".format(total_docs) }} · {{ "{:,}".format(doc.text|length) }} characters · {{ doc.spans|length }} span(s) · {{ doc.relations|length }} relation(s)</div></div>
+    <div class="actions">
+      <a class="btn btn-ghost btn-sm" href="{{ base }}?tab=documents&q={{ q|urlencode }}&label={{ label|urlencode }}&page={{ page }}">{{ icon("arrow-left") }} All documents</a>
+      {% if doc_i > 0 %}<a class="btn btn-secondary btn-sm" href="{{ base }}?tab=documents&doc={{ doc_i - 1 }}" aria-label="Previous document">{{ icon("arrow-left") }} Previous</a>{% endif %}
+      {% if doc_i + 1 < total_docs %}<a class="btn btn-secondary btn-sm" href="{{ base }}?tab=documents&doc={{ doc_i + 1 }}">Next {{ icon("arrow-right") }}</a>{% endif %}
+    </div>
+  </div>
+  <div class="card-body">
+    {% if doc.spans %}<div class="legend">{% for l in doc.spans|map(attribute="label")|unique|sort %}<span class="lab lc{{ colors.get(l, 0) }}">{{ l }}</span>{% endfor %}</div>{% endif %}
+    <div class="doc-text">{% for p in pieces %}{% for st in p.starts %}<sup class="tag lc{{ st.color }}" title="{{ st.id }}">{{ st.label }}</sup>{% endfor %}{% if p.labels %}<mark class="ann lc{{ p.color }}{% if p.labels|length > 1 %} multi{% endif %}" title="{{ p.labels|join(' + ') }} ({{ p.ids|join(', ') }})">{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}</div>
+    {% if doc.truncated %}<div class="alert alert-info" style="margin:12px 0 0">{{ icon("info") }}<div class="grow">Only the first 100,000 characters are shown.</div></div>{% endif %}
+    {% if doc.meta %}<div class="sub-title">Document metadata</div><div class="chips">{% for k, v in doc.meta.items() %}<span class="chip">{{ k }}: {{ v }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  {% if doc.spans %}
+  <div class="card-head card-head-sub"><div><h3>Spans ({{ doc.spans|length }})</h3></div></div>
+  <div class="table-scroll"><table class="table table-compact">
+    <thead><tr><th>Id</th><th>Label</th><th>Offsets</th><th>Text</th><th>Attributes</th></tr></thead>
+    <tbody>{% for sp in doc.spans %}<tr><td class="mono small">{{ sp.id }}</td><td><span class="lab lc{{ colors.get(sp.label, 0) }}">{{ sp.label }}</span></td>
+      <td class="mono small nowrap">{% for a, b in sp.segments %}{{ a }}–{{ b }}{{ ", " if not loop.last }}{% endfor %}</td>
+      <td>{{ span_text[sp.id] }}</td><td class="small">{% for k, v in sp.attributes.items() %}<span class="chip">{{ k }}={{ v }}</span> {% endfor %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if doc.relations %}
+  <div class="card-head card-head-sub"><div><h3>Relations ({{ doc.relations|length }})</h3></div></div>
+  <div class="table-scroll"><table class="table table-compact">
+    <thead><tr><th>Id</th><th>Label</th><th>{{ doc.relations[0].roles[0] }}</th><th>{{ doc.relations[0].roles[1] }}</th></tr></thead>
+    <tbody>{% for r in doc.relations %}<tr><td class="mono small">{{ r.id }}</td><td><span class="chip chip-rel">{{ r.label }}</span></td>
+      <td><span class="mono small">{{ r.source }}</span> <span class="muted">{{ span_text.get(r.source, "") }}</span></td>
+      <td><span class="mono small">{{ r.target }}</span> <span class="muted">{{ span_text.get(r.target, "") }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <form class="toolbar" method="get" action="{{ base }}">
+    <input type="hidden" name="tab" value="documents">
+    <div class="input-icon">{{ icon("search") }}<input type="search" name="q" value="{{ q }}" placeholder="Find a document by id…" aria-label="Find a document by id"></div>
+    <select name="label" aria-label="Only documents with this label"><option value="">Any label</option>{% for x in summary.span_labels %}<option value="{{ x.label }}" {% if x.label == label %}selected{% endif %}>{{ x.label }}</option>{% endfor %}</select>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+    <span class="muted small">{{ "{:,}".format(matches) }} document(s){% if summary.preview_documents < summary.documents %} · the first {{ "{:,}".format(summary.preview_documents) }} can be browsed{% endif %}</span>
+  </form>
+  {% if rows %}
+  <div class="table-wrap"><table class="table table-compact">
+    <thead><tr><th class="num">#</th><th>Document</th><th class="num">Characters</th><th class="num">Spans</th><th class="num">Relations</th><th>Labels</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="num muted">{{ r.i + 1 }}</td>
+      <td><a class="row-link" href="{{ base }}?tab=documents&doc={{ r.i }}&q={{ q|urlencode }}&label={{ label|urlencode }}&page={{ page }}">{{ r.id }}</a></td>
+      <td class="num">{{ "{:,}".format(r.chars) }}</td><td class="num">{{ r.spans }}</td><td class="num">{{ r.relations }}</td>
+      <td>{% for l in r.labels %}<span class="lab lc{{ colors.get(l, 0) }} small">{{ l }}</span> {% endfor %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pages > 1 %}
+  <div class="card-foot pager">
+    {% if page > 1 %}<a class="btn btn-secondary btn-sm" href="{{ base }}?tab=documents&q={{ q|urlencode }}&label={{ label|urlencode }}&page={{ page - 1 }}">{{ icon("arrow-left") }} Previous</a>{% endif %}
+    <span class="muted small">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-secondary btn-sm" href="{{ base }}?tab=documents&q={{ q|urlencode }}&label={{ label|urlencode }}&page={{ page + 1 }}">Next {{ icon("arrow-right") }}</a>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}<div class="card-body"><span class="muted">No document matches.</span></div>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if tab == "files" %}
+<div class="grid files-grid" style="align-items:start">
+  <div class="card">
+    <div class="card-head"><div><h2>Files ({{ files|length }})</h2><div class="desc">As stored on the server. <a href="{{ base }}/download">Download all as ZIP</a>.</div></div></div>
+    <ul class="file-list">{% for f in files %}<li class="{{ 'active' if f.path == file }}">
+      {% set parts = f.path.rsplit("/", 1) %}
+      <a href="{{ base }}?tab=files&file={{ f.path|urlencode }}" title="{{ f.path }}">{{ icon("file") }} <span class="grow"><span class="mono fname">{{ parts[-1] }}</span>{% if parts|length > 1 %}<span class="fdir muted">{{ parts[0] }}/</span>{% endif %}</span></a>
+      <span class="muted small nowrap">{{ "{:,.1f}".format(f.size / 1024) }} KB</span>
+      <a class="icon-btn" href="{{ base }}/files/{{ f.path }}" title="Download {{ f.path }}" aria-label="Download {{ f.path }}">{{ icon("download") }}</a></li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    {% if file %}
+    <div class="card-head"><div><h2 class="mono">{{ file }}</h2><div class="desc">{{ "{:,}".format(file_size) }} bytes</div></div>
+      <a class="btn btn-secondary btn-sm" href="{{ base }}/files/{{ file }}">{{ icon("download") }} Download</a></div>
+    {% if file_text is none %}<div class="card-body muted">This file is binary; download it to open it.</div>
+    {% else %}<pre class="file-view">{{ file_text }}</pre>
+    {% if file_cut %}<div class="card-foot muted small">Only the first 200 KB are shown.</div>{% endif %}{% endif %}
+    {% else %}<div class="card-body muted">Choose a file to see its content.</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if owner %}
+{% call modal("people", "Share “" ~ ds.name ~ "”", "users", "People you add can view the dataset, download it and start runs from it. Only you can change, share or delete it.", "", open_share) %}
+<div class="modal-body">
+  {% if share_msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ share_msg }}</div></div>{% endif %}
+  {% if share_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ share_error }}</div></div>{% endif %}
+  {% if invite_link %}<div class="field"><label for="ilink">Invitation link</label>
+    <div class="copy-row"><input id="ilink" type="text" value="{{ invite_link }}" readonly data-select-all>
+      <button class="btn btn-secondary" type="button" data-copy="#ilink">{{ icon("copy") }} Copy</button></div>
+    <span class="hint">Whoever opens it can set up the account for that email: send it to that person only.</span></div>{% endif %}
+
+  <div class="sub-title" style="margin-top:0">Who can open it</div>
+  <form method="post" action="{{ base }}/visibility" class="vis-choice">{{ csrf_field(csrf) }}
+    <label class="vis-opt {{ 'on' if ds.visibility == 'private' }}"><input type="radio" name="visibility" value="private" {% if ds.visibility == 'private' %}checked{% endif %} data-autosubmit>
+      <span>{{ icon("lock") }}</span><span><b>Private</b><small>You and the people below.</small></span></label>
+    <label class="vis-opt {{ 'on' if ds.visibility == 'public' }}"><input type="radio" name="visibility" value="public" {% if ds.visibility == 'public' %}checked{% endif %} data-autosubmit>
+      <span>{{ icon("users") }}</span><span><b>Public in this system</b><small>Every user of this server can find and use it.</small></span></label>
+    <noscript><button class="btn btn-secondary btn-sm" type="submit">Save</button></noscript>
+  </form>
+
+  <div class="sub-title">People</div>
+  <form method="post" action="{{ base }}/share" class="people-add">{{ csrf_field(csrf) }}
+    <div class="input-icon grow">{{ icon("users") }}<input type="text" name="who" required maxlength="254" placeholder="Email address or user name" autocomplete="off" aria-label="Email address or user name"></div>
+    <button class="btn btn-primary" type="submit">Add</button>
+  </form>
+  <span class="hint">{% if invites_allowed %}Someone without an account gets an invitation to create one{% if mail_ready %} by email{% else %} (this server sends no email: you get a link to pass on){% endif %}.{% else %}Only people who already have an account can be added.{% endif %}</span>
+  {% if shares %}
+  <ul class="people-list">{% for p in shares %}<li>
+    <span class="avatar">{{ (p.username if p.active else p.email)[:2] }}</span>
+    <span class="grow">{% if p.active %}<b>{{ p.username }}</b>{% if p.email %}<span class="muted small"> · {{ p.email }}</span>{% endif %}{% else %}<b>{{ p.email }}</b> {{ badge("invited", "warning") }}{% endif %}</span>
+    {% if invites.get(p.user_id) %}<form method="post" action="{{ base }}/invites/{{ p.user_id }}/resend">{{ csrf_field(csrf) }}
+      <button class="btn btn-ghost btn-sm" type="submit" title="Send a new link; earlier links stop working">{{ icon("mail") }} Resend</button></form>{% endif %}
+    <form method="post" action="{{ base }}/unshare/{{ p.user_id }}" data-confirm="{{ ('Cancel the invitation to ' ~ p.email ~ '? The link stops working.') if not p.active else ('Remove ' ~ p.username ~ ' from this dataset?') }}">{{ csrf_field(csrf) }}
+      <button class="btn btn-ghost btn-sm danger-text" type="submit">{{ icon("trash") }} {{ "Remove" if p.active else "Cancel" }}</button></form></li>{% endfor %}</ul>
+  {% else %}<p class="muted small" style="margin:10px 0 0">Not shared with anyone yet.</p>{% endif %}
+</div>
+<div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Done</button></div>
+{% endcall %}
+
+{% call modal("edit-ds", "Edit the dataset", "edit", "Changing the format reads the dataset again; runs already made keep their copy.") %}
+<form method="post" action="{{ base }}/edit">{{ csrf_field(csrf) }}
+  <div class="modal-body">
+    <div class="field"><label for="en">Name</label><input id="en" type="text" name="name" value="{{ ds.name }}" maxlength="200" required></div>
+    <div class="field"><label for="enote">Note</label><textarea id="enote" name="note" rows="3" maxlength="2000" placeholder="Where it comes from, its licence, what it is for…">{{ ds.note }}</textarea></div>
+    <div class="field"><label for="efmt">Format</label>{{ format_select("format", format_groups, ds.format, "efmt") }}</div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form>
+{% endcall %}
+{% endif %}
+{% endblock %}

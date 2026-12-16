@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge %}
+{% block title %}Report · {{ row.name }}{% endblock %}
+{% block body %}
+{% set sev_tone = {"blocking": "danger", "error": "danger", "warning": "warning", "info": "neutral"} %}
+{% set ok = report.exit_code == 0 %}
+<div class="crumbs"><a href="/">Runs</a> {{ icon("chevron") }} <a href="/runs/{{ run_id }}">{{ row.name }}</a> {{ icon("chevron") }} <span>Report</span></div>
+<div class="page-head">
+  <div>
+    <h1>Report</h1>
+    <div class="meta">
+      {{ badge("Pass" if ok else "Fail", "success" if ok else "danger", true) }}
+      <span class="fmt">{{ source_title }} {{ icon("arrow-right") }} {{ target_title }}</span>
+      <span>Checked against: <b>{{ level }}</b></span>
+      {% if report.stats.target_tool_version %}<span>Tool version {{ report.stats.target_tool_version }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/runs/{{ run_id }}">{{ icon("arrow-left") }} Back to the run</a>
+    <a class="btn btn-secondary" href="/runs/{{ run_id }}/download/report.html">{{ icon("download") }} HTML</a>
+    <a class="btn btn-secondary" href="/runs/{{ run_id }}/download/report.json">{{ icon("download") }} JSON</a>
+  </div>
+</div>
+
+{% if not report.post_import_verified %}
+<div class="alert alert-warning">{{ icon("alert") }}<div class="grow"><b>Not verified after import yet</b>This report covers {{ level }}. Upload the export of the target tool in <a href="/runs/{{ run_id }}?step=4">step 4</a> to check the import itself.</div></div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><div><h2>Summary</h2>
+    <div class="desc">{% if ok %}No blocking issue, error or unexpected difference.{% else %}{{ report.summary.blocking }} blocking issue(s), {{ report.summary.unexpected_differences }} unexpected difference(s).{% endif %}</div></div></div>
+  <div class="card-body">
+    {% if outcomes %}
+    <span class="label">Annotations by outcome</span>
+    <div class="outcome-bar" role="img" aria-label="{% for o in outcomes %}{{ o.label }} {{ o.count }}{{ ', ' if not loop.last }}{% endfor %}">
+      {% for o in outcomes %}<i class="o-{{ o.key }}" style="width:{{ o.pct }}%" title="{{ o.label }}: {{ o.count }}"></i>{% endfor %}
+    </div>
+    <div class="legend">{% for o in outcomes %}<span><i class="o-{{ o.key }}"></i>{{ o.label }} <b>{{ o.count }}</b></span>{% endfor %}</div>
+    {% endif %}
+    <div class="kv" style="margin-top:18px">
+      <div><span class="k">Unexpected differences</span><span class="v {{ 'danger-text' if report.summary.unexpected_differences }}">{{ report.summary.unexpected_differences }}</span></div>
+      <div><span class="k">Blocking issues</span><span class="v {{ 'danger-text' if report.summary.blocking }}">{{ report.summary.blocking }}</span></div>
+      {% for sv, n in report.summary.issues_by_severity.items() %}<div><span class="k">{{ sv|capitalize }}</span><span class="v">{{ n }}</span></div>{% endfor %}
+      {% for k, n in report.summary.changes_by_kind.items() %}<div><span class="k">Intended: {{ k|replace("_", " ") }}</span><span class="v">{{ n }}</span></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Issues ({{ report.issues|length }})</h2>
+    <div class="desc">Each issue names the document and the annotation, with the expected and observed values.</div></div></div>
+  {% if issues %}
+  <div class="toolbar" data-table-filter="#issue-table">
+    <div class="input-icon">{{ icon("search") }}<input type="text" data-filter-text placeholder="Filter by text or document…" aria-label="Filter issues"></div>
+    <select data-filter-attr="sev" aria-label="Severity" style="width:auto"><option value="">All severities</option>{% for sv in report.summary.issues_by_severity %}<option>{{ sv }}</option>{% endfor %}</select>
+    <select data-filter-attr="code" aria-label="Code" style="width:auto"><option value="">All codes</option>{% for c in codes %}<option>{{ c }}</option>{% endfor %}</select>
+    <span class="spacer"></span><span class="muted small" data-filter-count></span>
+  </div>
+  <div class="table-wrap table-scroll tall"><table class="table table-compact" id="issue-table">
+    <thead><tr><th>Severity</th><th>Code</th><th>Where</th><th>Message</th><th>Expected</th><th>Observed</th></tr></thead>
+    <tbody>{% for i in issues %}<tr data-sev="{{ i.severity }}" data-code="{{ i.code.value }}">
+      <td>{{ badge(i.severity, sev_tone.get(i.severity, "neutral")) }}</td><td><code>{{ i.code.value }}</code><span class="sub-id">{{ i.stage }}</span></td>
+      <td><span class="chip">{{ i.path or i.document_id or '–' }}</span>{% if i.origin %}<span class="sub-id">{{ i.origin.file or '' }} {{ i.origin.locator or '' }}</span>{% endif %}</td>
+      <td>{{ i.message }}</td><td class="json">{{ i.expected|tojson if i.expected is not none else '' }}</td><td class="json">{{ i.observed|tojson if i.observed is not none else '' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if report.issues|length > limit %}<div class="card-body muted small">Showing the first {{ limit }} issues. The JSON report has all {{ report.issues|length }}.</div>{% endif %}
+  {% else %}
+  <div class="card-body"><div class="alert alert-success" style="margin:0">{{ icon("check") }}<div class="grow">No issue.</div></div></div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Intended changes ({{ report.changes|length }})</h2>
+    <div class="desc">What the approved mapping changed on purpose. These are not reported as differences.</div></div></div>
+  {% if changes %}
+  <div class="table-wrap table-scroll"><table class="table table-compact">
+    <thead><tr><th>Kind</th><th>Where</th><th>Rule</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>{% for c in changes %}<tr><td class="nowrap">{{ c.kind|replace("_", " ") }}</td><td><span class="chip">{{ c.path }}</span></td><td>{{ c.rule }}</td>
+      <td class="json">{{ c.before|tojson if c.before else '' }}</td><td class="json">{{ c.after|tojson if c.after else '' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if report.changes|length > limit %}<div class="card-body muted small">Showing the first {{ limit }} changes.</div>{% endif %}
+  {% else %}<div class="card-body muted">The mapping changed nothing.</div>{% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Inputs and counts</h2></div></div>
+  <div class="table-wrap"><table class="table table-compact">
+    <tbody>{% for k, v in inputs %}<tr><th scope="row" class="row-head">{{ k }}</th><td class="json">{{ v }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

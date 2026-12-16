@@ -21,7 +21,8 @@ LABEL org.opencontainers.image.title="corpus-transfer" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 FROM runtime-base AS web
-RUN pip install "$(ls /tmp/wheels/*.whl)[inception,web,server]" && rm -rf /tmp/wheels
+# the hub extra also installs the "hf" command, e.g. docker compose exec worker hf download <id> --repo-type dataset
+RUN pip install "$(ls /tmp/wheels/*.whl)[inception,web,server,hub]" && rm -rf /tmp/wheels
 USER ct
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \

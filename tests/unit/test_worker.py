@@ -92,7 +92,7 @@ def test_web_queues_and_worker_runs_in_a_child_process(server, tmp_path, fix):
                files={"source": ("c.zip", _zip(fix / "doc017" / "brat")),
                       "target_schema": ("ls.xml", (fix / "doc017" / "labelstudio.xml").read_bytes())},
                follow_redirects=False)
-    jid = r.headers["location"].split("/")[-1]
+    jid = r.headers["location"].split("task=")[-1]
     j = c.get(f"/jobs/{jid}.json").json()
     assert j["status"] == "queued" and j["queue_position"] == 1 and j["workers_online"] == 0
     assert "No worker is online" in c.get(f"/jobs/{jid}").text

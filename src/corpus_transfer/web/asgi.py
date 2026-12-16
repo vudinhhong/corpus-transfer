@@ -10,11 +10,19 @@ shared login rate limit live in Redis), ``CT_ALLOW_SIGNUP``, ``CT_ADMIN_USER`` /
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
 from .app import create_app
 
+# gunicorn only sets up its own loggers: show the app's messages (sent mail, task warnings) next to them
+_log = logging.getLogger("corpus_transfer")
+if not _log.handlers:
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    _log.addHandler(_h)
+    _log.setLevel(logging.INFO)
 _data = Path(os.environ.get("CT_DATA", "ct-data"))
 _data.mkdir(parents=True, exist_ok=True)
 if not os.environ.get("CT_REDIS_URL") and int(os.environ.get("WEB_CONCURRENCY", "1")) > 1:

@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}corpus-transfer{% endblock %} · corpus-transfer</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/app.css?v={{ version }}">
+<link rel="stylesheet" href="/static/app.css?v={{ assets }}">
 </head>
-<body>
+<body{% if page_url %} data-page-url="{{ page_url }}"{% endif %}>
 {% include "_icons.html" %}
 {% if user %}
 <div class="topbar">
@@ -23,21 +23,33 @@
       <a href="/jobs" class="{{ 'active' if path.startswith('/jobs') }}">{{ icon("activity") }} Tasks{% if active_tasks %}<span class="count">{{ active_tasks }}</span>{% endif %}</a>
       <a href="/formats" class="{{ 'active' if path.startswith('/formats') }}">{{ icon("format") }} Formats</a>
       <span class="nav-label">Account</span>
+      <a href="/account" class="{{ 'active' if path.startswith('/account') }}">{{ icon("user") }} Profile</a>
       <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">{{ icon("settings") }} Settings</a>
       {% if user.is_admin %}
       <span class="nav-label">Administration</span>
       <a href="/admin" class="{{ 'active' if path == '/admin' }}">{{ icon("users") }} Accounts</a>
       <a href="/admin/formats" class="{{ 'active' if path.startswith('/admin/formats') }}">{{ icon("format") }} System formats</a>
+      <a href="/admin/settings" class="{{ 'active' if path.startswith('/admin/settings') }}">{{ icon("mail") }} Server settings</a>
       <a href="/admin/system" class="{{ 'active' if path.startswith('/admin/system') }}">{{ icon("server") }} System health</a>
       {% endif %}
     </nav>
-    <div class="side-foot">
-      <span class="avatar">{{ user.username[:2] }}</span>
-      <span class="side-user"><b>{{ user.username }}</b><span>{{ 'Administrator' if user.is_admin else 'User' }}</span></span>
-      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
-        <button class="icon-btn" type="submit" title="Sign out" aria-label="Sign out">{{ icon("logout") }}</button></form>
-    </div>
-    <div class="version">v{{ version }} · your data is private to your account</div>
+    <details class="menu user-menu">
+      <summary class="side-foot" aria-label="Account menu">
+        <span class="avatar">{{ (user.full_name or user.username)[:2] }}</span>
+        <span class="side-user"><b>{{ user.display_name }}</b><span>{{ user.username if user.full_name else ('Administrator' if user.is_admin else 'User') }}</span></span>
+        {{ icon("chevron", "user-chev") }}
+      </summary>
+      <div class="menu-panel">
+        <div class="menu-head"><b>{{ user.display_name }}</b><span>{{ user.email or user.username }}</span></div>
+        <a class="menu-item" href="/account#profile">{{ icon("user") }} Profile</a>
+        <a class="menu-item" href="/account#password">{{ icon("lock") }} {{ "Change password" if user.has_password else "Set a password" }}</a>
+        <a class="menu-item" href="/settings">{{ icon("settings") }} Settings</a>
+        <div class="menu-sep"></div>
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="menu-item" type="submit">{{ icon("logout") }} Sign out</button></form>
+      </div>
+    </details>
+    <div class="version">v{{ version }} · private unless you share it</div>
   </aside>
   <main class="main"><div class="content">{% block body %}{% endblock %}</div></main>
 </div>
@@ -52,6 +64,6 @@
     <button class="btn btn-danger confirm-ok" type="button">Yes, continue</button></div>
 </dialog>
 {% if format_hints %}<script type="application/json" id="format-hints">{{ format_hints|replace("<", "\\u003c")|safe }}</script>{% endif %}
-<script src="/static/app.js?v={{ version }}"></script>
+<script src="/static/app.js?v={{ assets }}"></script>
 </body>
 </html>

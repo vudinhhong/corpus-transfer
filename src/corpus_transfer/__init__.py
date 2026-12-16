@@ -1,6 +1,6 @@
 """corpus-transfer: mapping-aware conversion and verification of annotated text corpora."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .api import apply_mapping, diff, load, verify, write  # noqa: E402
 

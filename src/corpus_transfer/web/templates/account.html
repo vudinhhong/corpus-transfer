@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, csrf_field, modal %}
+{% block title %}Your account{% endblock %}
+{% block body %}
+{% set d = draft or {"username": user.username, "full_name": user.full_name, "email": user.email or ""} %}
+<div class="page-head"><div><h1>Your account</h1><p class="sub">Your name, sign-in details and password.</p></div></div>
+{% if msg %}<div class="alert alert-success">{{ icon("check") }}<div class="grow">{{ msg }}</div></div>{% endif %}
+
+<div class="grid grid-2" style="align-items:start">
+<form class="card" method="post" action="/account/profile" id="profile">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("user") }} Profile</h2><div class="desc">Other users see your name and user name when you share a dataset with them.</div></div></div>
+  <div class="card-body">
+    {% if profile_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ profile_error }}</div></div>{% endif %}
+    <div class="field"><label for="fn">Full name</label><input id="fn" type="text" name="full_name" value="{{ d.full_name }}" maxlength="200" autocomplete="name"></div>
+    <div class="field"><label for="un">User name</label><input id="un" type="text" name="username" value="{{ d.username }}" required maxlength="64" autocomplete="username">
+      <span class="hint">3–64 characters: letters, digits, . _ @ -</span></div>
+    {% if user.has_password %}
+    <div class="field"><label for="em">Email</label><input id="em" type="email" name="email" value="{{ d.email }}" maxlength="254" autocomplete="email" placeholder="you@example.org">
+      <span class="hint">{% if google %}Sign in with Google uses this address to find your account. {% endif %}You can also sign in with it, and others can share datasets with you by it.</span></div>
+    {% else %}
+    <div class="field"><label for="em">Email</label><input id="em" type="email" value="{{ user.email or '' }}" readonly disabled>
+      <span class="hint">Your Google account. It can be changed once you have a password.</span></div>
+    {% endif %}
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save profile</button></div>
+</form>
+
+{% if user.has_password %}
+<form class="card" method="post" action="/account/password" id="password">
+  {{ csrf_field(csrf) }}
+  <div class="card-head"><div><h2>{{ icon("lock") }} Password</h2><div class="desc">Changing it signs out your other sessions.</div></div></div>
+  <div class="card-body">
+    {% if password_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ password_error }}</div></div>{% endif %}
+    <div class="field"><label for="cp">Current password</label><input id="cp" type="password" name="current" autocomplete="current-password" required></div>
+    <div class="field"><label for="np">New password</label><input id="np" type="password" name="new" autocomplete="new-password" required minlength="10"><span class="hint">At least 10 characters.</span></div>
+    <div class="field"><label for="np2">Repeat the new password</label><input id="np2" type="password" name="new2" autocomplete="new-password" required></div>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Change password</button></div>
+</form>
+{% else %}
+<div class="card" id="password">
+  <div class="card-head"><div><h2>{{ icon("lock") }} Password</h2>
+    <div class="desc">You sign in with Google and have no password yet. A password lets you also sign in with your user name or email.</div></div></div>
+  <div class="card-body">
+    {% if password_error and not open_set_password %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ password_error }}</div></div>{% endif %}
+    {% if google %}
+    <p class="muted" style="margin:0">To make sure it is you, you sign in with Google once more ({{ user.email }}) before choosing the password.</p>
+    {% else %}
+    <div class="alert alert-info">{{ icon("info") }}<div class="grow">Sign-in with Google is turned off on this server, so it cannot confirm it is you. Ask an administrator to set a password for your account.</div></div>
+    {% endif %}
+  </div>
+  {% if google %}<div class="card-foot">
+    {% if confirmed %}<button class="btn btn-primary" type="button" data-modal="set-password">{{ icon("lock") }} Set a password</button>
+    {% else %}<button class="btn btn-primary" type="button" data-modal="confirm-google">{{ icon("lock") }} Set a password</button>{% endif %}
+  </div>{% endif %}
+</div>
+{% endif %}
+</div>
+{% if not user.has_password and google %}
+{% call modal("confirm-google", "Confirm it is you", "lock", "", "sm") %}
+<div class="modal-body">
+  <p style="margin:0 0 10px">Your account has no password yet, so nothing proves that the person at this screen is you.</p>
+  <p style="margin:0">You will now sign in with Google again as <b>{{ user.email }}</b>. Then you come back here to choose your password (within 10 minutes).</p>
+</div>
+<div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button>
+  <a class="btn btn-primary btn-google-go" href="/auth/google?confirm=1"><svg class="ic" aria-hidden="true"><use href="#i-google"></use></svg> Continue with Google</a></div>
+{% endcall %}
+{% if confirmed %}
+{% call modal("set-password", "Set your password", "lock", "Confirmed with Google. Choose a password for " ~ user.email ~ ".", "sm", open_set_password) %}
+<form method="post" action="/account/password">{{ csrf_field(csrf) }}
+  <div class="modal-body">
+    {% if password_error %}<div class="alert alert-danger">{{ icon("alert") }}<div class="grow">{{ password_error }}</div></div>{% endif %}
+    <div class="field"><label for="snp">New password</label><input id="snp" type="password" name="new" autocomplete="new-password" required minlength="10" autofocus><span class="hint">At least 10 characters.</span></div>
+    <div class="field"><label for="snp2">Repeat the password</label><input id="snp2" type="password" name="new2" autocomplete="new-password" required></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Set password</button></div>
+</form>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -28,7 +28,7 @@ relation, shifted offsets, changed text), and traces every finding back to a doc
 ## Install
 
 ```bash
-pip install "corpus-transfer[all] @ git+https://github.com/vudinhhong/corpus-transfer@v0.1.0"
+pip install "corpus-transfer[all] @ git+https://github.com/vudinhhong/corpus-transfer@v0.2.0"
 # or, from a checkout: pip install -e ".[dev]"
 # or with Docker
 docker build -f docker/Dockerfile --target cli -t corpus-transfer .
@@ -110,8 +110,8 @@ When you bind-mount your own folder into the CLI container, run it as your user
    relations as multisets independent of ids and order; diagnoses (direction changed, endpoint mismatch,
    boundary changed, label changed…) only when the pairing is unique.
 
-Details: [docs/architecture.md](docs/architecture.md) · Vietnamese user guide:
-[docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md).
+Details: [docs/architecture.md](docs/architecture.md) · user guide:
+[docs/user-guide.md](docs/user-guide.md).
 
 ## Evaluation
 
@@ -136,6 +136,6 @@ New formats are adapters registered through the `corpus_transfer.adapters` entry
 Please cite the archived software with its concept DOI and the version you used:
 
 > D.-H. Vu, C.-Q. Dung, A.-C. Le. *corpus-transfer: mapping-aware conversion and post-import verification of
-> annotated text corpora* (v0.1.0). Zenodo, 2026. https://doi.org/10.5281/zenodo.25183025
+> annotated text corpora* (v0.2.0). Zenodo, 2026. https://doi.org/10.5281/zenodo.25183025
 
 The concept DOI always points to the latest release. See also [CITATION.cff](CITATION.cff).
