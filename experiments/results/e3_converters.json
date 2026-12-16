@@ -1,0 +1,585 @@
+{
+  "versions": {
+    "medkit-lib": "0.17.0",
+    "corpus-transfer": "0.1.0"
+  },
+  "corpora": {
+    "BioNLP-ST'11 EPI": {
+      "source": {
+        "documents": 20,
+        "equiv": 25,
+        "event": 61,
+        "text-bound": 367
+      },
+      "medkit": {
+        "seconds": 0.007,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 20,
+          "text-bound": 367
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 367
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.028,
+        "official_package": true,
+        "reported": {
+          "UNSUPPORTED_STRUCTURE:event": 61,
+          "UNSUPPORTED_STRUCTURE:equivalence": 25
+        },
+        "readback": {
+          "not_verified_after_import": 367,
+          "preserved": 367
+        },
+        "census": {
+          "documents": 20,
+          "text-bound": 367
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 367
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "BioNLP-ST'11 GE": {
+      "source": {
+        "documents": 20,
+        "attribute": 41,
+        "equiv": 14,
+        "event": 244,
+        "text-bound": 520
+      },
+      "medkit": {
+        "seconds": 0.008,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 20,
+          "text-bound": 520
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 520
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.037,
+        "official_package": true,
+        "reported": {
+          "UNSUPPORTED_STRUCTURE:event": 244,
+          "UNSUPPORTED_STRUCTURE:attribute-on-event": 41,
+          "UNSUPPORTED_STRUCTURE:equivalence": 14
+        },
+        "readback": {
+          "not_verified_after_import": 520,
+          "preserved": 520
+        },
+        "census": {
+          "documents": 20,
+          "text-bound": 520
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 520
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "BioNLP-ST'11 ID": {
+      "source": {
+        "documents": 20,
+        "attribute": 9,
+        "equiv": 36,
+        "event": 348,
+        "text-bound": 1133
+      },
+      "medkit": {
+        "seconds": 0.014,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 20,
+          "text-bound": 1133
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 1133
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.07,
+        "official_package": true,
+        "reported": {
+          "UNSUPPORTED_STRUCTURE:equivalence": 36,
+          "UNSUPPORTED_STRUCTURE:event": 348,
+          "UNSUPPORTED_STRUCTURE:attribute-on-event": 9
+        },
+        "readback": {
+          "not_verified_after_import": 1133,
+          "preserved": 1133
+        },
+        "census": {
+          "documents": 20,
+          "text-bound": 1133
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 1133
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "BioNLP-ST'11 REL": {
+      "source": {
+        "documents": 20,
+        "equiv": 13,
+        "relation": 44,
+        "text-bound": 452
+      },
+      "medkit": {
+        "seconds": 0.008,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 20,
+          "relation": 44,
+          "text-bound": 452
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 496
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.04,
+        "official_package": true,
+        "reported": {
+          "UNSUPPORTED_STRUCTURE:equivalence": 13
+        },
+        "readback": {
+          "not_verified_after_import": 496,
+          "preserved": 496
+        },
+        "census": {
+          "documents": 20,
+          "relation": 44,
+          "text-bound": 452
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 496
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "CoNLL'02 es": {
+      "source": {
+        "documents": 10,
+        "text-bound": 540
+      },
+      "medkit": {
+        "seconds": 0.0,
+        "exception": null,
+        "reported": [
+          "WARNING: Didn't find corresponding .txt for '/work/data/brat-44ecd825/CoNLL-ST_2002/esp/esp.ann', ignoring document",
+          "WARNING: Didn't load any document from dir '/work/data/brat-44ecd825/CoNLL-ST_2002/esp'"
+        ],
+        "census": {
+          "documents": 0
+        },
+        "diff": {
+          "issues_by_severity": {
+            "error": 10
+          },
+          "issues_by_code": {
+            "DOCUMENT_MISSING": 10
+          },
+          "issues_by_stage": {
+            "diff": 10
+          },
+          "annotations_by_status": {
+            "unexpected_difference": 540
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "missing": 10
+          },
+          "blocking": 0,
+          "unexpected_differences": 540
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.028,
+        "official_package": true,
+        "reported": {},
+        "readback": {
+          "not_verified_after_import": 540,
+          "preserved": 540
+        },
+        "census": {
+          "documents": 10,
+          "text-bound": 540
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 540
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 10
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "CoNLL'02 nl": {
+      "source": {
+        "documents": 10,
+        "text-bound": 276
+      },
+      "medkit": {
+        "seconds": 0.0,
+        "exception": null,
+        "reported": [
+          "WARNING: Didn't find corresponding .txt for '/work/data/brat-44ecd825/CoNLL-ST_2002/ned/ned.ann', ignoring document",
+          "WARNING: Didn't load any document from dir '/work/data/brat-44ecd825/CoNLL-ST_2002/ned'"
+        ],
+        "census": {
+          "documents": 0
+        },
+        "diff": {
+          "issues_by_severity": {
+            "error": 10
+          },
+          "issues_by_code": {
+            "DOCUMENT_MISSING": 10
+          },
+          "issues_by_stage": {
+            "diff": 10
+          },
+          "annotations_by_status": {
+            "unexpected_difference": 276
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "missing": 10
+          },
+          "blocking": 0,
+          "unexpected_differences": 276
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.019,
+        "official_package": true,
+        "reported": {},
+        "readback": {
+          "not_verified_after_import": 276,
+          "preserved": 276
+        },
+        "census": {
+          "documents": 10,
+          "text-bound": 276
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 276
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 10
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "CoNLL'06 pt": {
+      "source": {
+        "documents": 20,
+        "relation": 4559,
+        "text-bound": 4759
+      },
+      "medkit": {
+        "seconds": 0.001,
+        "exception": null,
+        "reported": [
+          "WARNING: Didn't find corresponding .txt for '/work/data/brat-44ecd825/CoNLL-ST_2006/portuguese_bosque_train.ann', ignoring document",
+          "WARNING: Didn't load any document from dir '/work/data/brat-44ecd825/CoNLL-ST_2006'"
+        ],
+        "census": {
+          "documents": 0
+        },
+        "diff": {
+          "issues_by_severity": {
+            "error": 20
+          },
+          "issues_by_code": {
+            "DOCUMENT_MISSING": 20
+          },
+          "issues_by_stage": {
+            "diff": 20
+          },
+          "annotations_by_status": {
+            "unexpected_difference": 9318
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "missing": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 9318
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.378,
+        "official_package": false,
+        "reported": {
+          "MAPPING_TYPE_CONSTRAINT": 4559
+        },
+        "readback": {
+          "blocked": 4559,
+          "not_verified_after_import": 4759,
+          "preserved": 4759
+        },
+        "census": {
+          "documents": 20,
+          "text-bound": 4759
+        },
+        "diff": {
+          "issues_by_severity": {
+            "error": 4559
+          },
+          "issues_by_code": {
+            "RELATION_MISSING": 4559
+          },
+          "issues_by_stage": {
+            "diff": 4559
+          },
+          "annotations_by_status": {
+            "preserved": 4759,
+            "unexpected_difference": 4559
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "differences": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 4559
+        }
+      }
+    },
+    "NCBI disease": {
+      "source": {
+        "documents": 20,
+        "attribute": 226,
+        "text-bound": 226
+      },
+      "medkit": {
+        "seconds": 0.007,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 20,
+          "attribute": 226,
+          "text-bound": 226
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 226
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.022,
+        "official_package": true,
+        "reported": {},
+        "readback": {
+          "not_verified_after_import": 226,
+          "preserved": 226
+        },
+        "census": {
+          "documents": 20,
+          "attribute": 226,
+          "text-bound": 226
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 226
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 20
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    },
+    "TDT (Finnish)": {
+      "source": {
+        "documents": 6,
+        "attribute": 3506,
+        "note": 1165,
+        "relation": 1169,
+        "text-bound": 1165
+      },
+      "medkit": {
+        "seconds": 0.062,
+        "exception": null,
+        "reported": [],
+        "census": {
+          "documents": 6,
+          "attribute": 3506,
+          "note": 1165,
+          "relation": 1169,
+          "text-bound": 1165
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 2334
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 6
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      },
+      "corpus-transfer": {
+        "seconds": 0.154,
+        "official_package": true,
+        "reported": {
+          "UNSUPPORTED_STRUCTURE:note": 1165
+        },
+        "readback": {
+          "not_verified_after_import": 2334,
+          "preserved": 2334
+        },
+        "census": {
+          "documents": 6,
+          "attribute": 3506,
+          "relation": 1169,
+          "text-bound": 1165
+        },
+        "diff": {
+          "issues_by_severity": {},
+          "issues_by_code": {},
+          "issues_by_stage": {},
+          "annotations_by_status": {
+            "preserved": 2334
+          },
+          "changes_by_kind": {},
+          "documents_by_status": {
+            "identical": 6
+          },
+          "blocking": 0,
+          "unexpected_differences": 0
+        }
+      }
+    }
+  }
+}

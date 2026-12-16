@@ -1,0 +1,641 @@
+{
+  "BioNLP-ST'11 EPI": {
+    "census": {
+      "documents": 20,
+      "spans": 367,
+      "relations": 0,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 367,
+        "span.nested": 2
+      },
+      "unsupported_in_source": {
+        "event": 61,
+        "equivalence": 25
+      },
+      "source_issue_codes": {
+        "UNSUPPORTED_STRUCTURE": 86
+      }
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.014,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 367,
+          "preserved": 367
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.16,
+        "post_import": {
+          "preserved": 367
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 86
+        }
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.174,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 367,
+          "preserved": 367
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 6.75,
+        "post_import": {
+          "preserved": 367
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 86
+        }
+      }
+    }
+  },
+  "BioNLP-ST'11 GE": {
+    "census": {
+      "documents": 20,
+      "spans": 520,
+      "relations": 0,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 520,
+        "span.nested": 2
+      },
+      "unsupported_in_source": {
+        "event": 244,
+        "E3": 2,
+        "E4": 3,
+        "E5": 3,
+        "E6": 1,
+        "E7": 3,
+        "E8": 2,
+        "E9": 2,
+        "E10": 1,
+        "E11": 1,
+        "E22": 1,
+        "E24": 1,
+        "E34": 1,
+        "E38": 2,
+        "E39": 1,
+        "E43": 1,
+        "E45": 1,
+        "E50": 1,
+        "E55": 1,
+        "equivalence": 14,
+        "E12": 2,
+        "E15": 1,
+        "E17": 1,
+        "E18": 1,
+        "E19": 2,
+        "E14": 1,
+        "E28": 1,
+        "E29": 1,
+        "E32": 1,
+        "E33": 1,
+        "E13": 1
+      },
+      "source_issue_codes": {
+        "UNSUPPORTED_STRUCTURE": 299
+      }
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.027,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 520,
+          "preserved": 520
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.16,
+        "post_import": {
+          "preserved": 520
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 299
+        }
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.177,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 520,
+          "preserved": 520
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 6.74,
+        "post_import": {
+          "preserved": 520
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 299
+        }
+      }
+    }
+  },
+  "BioNLP-ST'11 ID": {
+    "census": {
+      "documents": 20,
+      "spans": 1133,
+      "relations": 0,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 1133,
+        "span.nested": 167
+      },
+      "unsupported_in_source": {
+        "equivalence": 36,
+        "event": 348,
+        "E7": 1,
+        "E12": 1,
+        "E14": 1,
+        "E2": 1,
+        "E3": 2,
+        "E19": 1,
+        "E1": 1,
+        "E5": 1
+      },
+      "source_issue_codes": {
+        "UNSUPPORTED_STRUCTURE": 393
+      }
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.05,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 1133,
+          "preserved": 1133
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.3,
+        "post_import": {
+          "preserved": 1133
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 393
+        }
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.298,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 1133,
+          "preserved": 1133
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 6.83,
+        "post_import": {
+          "preserved": 1133
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 393
+        }
+      }
+    }
+  },
+  "BioNLP-ST'11 REL": {
+    "census": {
+      "documents": 20,
+      "spans": 452,
+      "relations": 44,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 452,
+        "span.nested": 17,
+        "relation.binary.directed": 44
+      },
+      "unsupported_in_source": {
+        "equivalence": 13
+      },
+      "source_issue_codes": {
+        "UNSUPPORTED_STRUCTURE": 13
+      }
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.018,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 496,
+          "preserved": 496
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.16,
+        "post_import": {
+          "preserved": 496
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 13
+        }
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [
+            "UNSUPPORTED_STRUCTURE"
+          ],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.186,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 496,
+          "preserved": 496
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 6.74,
+        "post_import": {
+          "preserved": 496
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {
+          "UNSUPPORTED_STRUCTURE": 13
+        }
+      }
+    }
+  },
+  "CoNLL'02 es": {
+    "census": {
+      "documents": 10,
+      "spans": 540,
+      "relations": 0,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 540
+      },
+      "unsupported_in_source": {},
+      "source_issue_codes": {}
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.019,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 540,
+          "preserved": 540
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.15,
+        "post_import": {
+          "preserved": 540
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.234,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 540,
+          "preserved": 540
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 3.66,
+        "post_import": {
+          "preserved": 540
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      }
+    }
+  },
+  "CoNLL'02 nl": {
+    "census": {
+      "documents": 10,
+      "spans": 276,
+      "relations": 0,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 276
+      },
+      "unsupported_in_source": {},
+      "source_issue_codes": {}
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.011,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 276,
+          "preserved": 276
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.15,
+        "post_import": {
+          "preserved": 276
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.119,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 276,
+          "preserved": 276
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 3.69,
+        "post_import": {
+          "preserved": 276
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      }
+    }
+  },
+  "CoNLL'06 pt": {
+    "census": {
+      "documents": 20,
+      "spans": 4759,
+      "relations": 4559,
+      "attributes": 0,
+      "structures": {
+        "span.contiguous": 4759,
+        "relation.binary.directed": 4559
+      },
+      "unsupported_in_source": {},
+      "source_issue_codes": {}
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.352,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 9318,
+          "preserved": 9318
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.32,
+        "post_import": {
+          "preserved": 9318
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.669,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 9318,
+          "preserved": 9318
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 7.01,
+        "post_import": {
+          "preserved": 9318
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      }
+    }
+  },
+  "NCBI disease": {
+    "census": {
+      "documents": 20,
+      "spans": 226,
+      "relations": 0,
+      "attributes": 226,
+      "structures": {
+        "span.contiguous": 226,
+        "span.attribute": 226
+      },
+      "unsupported_in_source": {},
+      "source_issue_codes": {}
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.016,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 226,
+          "preserved": 226
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.16,
+        "post_import": {
+          "preserved": 226
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": [
+            "Category"
+          ]
+        },
+        "convert_seconds": 0.172,
+        "official_package": true,
+        "readback": {
+          "approved_change": 226,
+          "not_verified_after_import": 226
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 6.69,
+        "post_import": {
+          "approved_change": 226
+        },
+        "changes": {
+          "attribute_dropped": 226
+        },
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      }
+    }
+  },
+  "TDT (Finnish)": {
+    "census": {
+      "documents": 6,
+      "spans": 1165,
+      "relations": 1169,
+      "attributes": 3506,
+      "structures": {
+        "span.contiguous": 1165,
+        "span.attribute": 1005,
+        "relation.binary.directed": 1169
+      },
+      "unsupported_in_source": {
+        "note": 1165
+      },
+      "source_issue_codes": {
+        "UNSUPPORTED_STRUCTURE": 1165
+      }
+    },
+    "targets": {
+      "labelstudio": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": []
+        },
+        "convert_seconds": 0.141,
+        "official_package": true,
+        "readback": {
+          "not_verified_after_import": 2334,
+          "preserved": 2334
+        },
+        "tool_version": "1.23.0",
+        "roundtrip_seconds": 0.24,
+        "post_import": {
+          "preserved": 2334
+        },
+        "changes": {},
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      },
+      "inception-xmi": {
+        "notes": {
+          "dropped_discontinuous": 0,
+          "accepted_source_issue_codes": [],
+          "attributes_dropped_by_rule": [
+            "CASE",
+            "CASECHANGE",
+            "CLIT",
+            "CMP",
+            "DRV",
+            "INF",
+            "MOOD",
+            "NEG",
+            "NUM",
+            "OTHER",
+            "PCP",
+            "POSS",
+            "PRS",
+            "SUBCAT",
+            "TENSE",
+            "VOICE"
+          ]
+        },
+        "convert_seconds": 0.249,
+        "official_package": true,
+        "readback": {
+          "approved_change": 1005,
+          "not_verified_after_import": 2334,
+          "preserved": 1329
+        },
+        "tool_version": "42.6",
+        "roundtrip_seconds": 3.67,
+        "post_import": {
+          "approved_change": 1005,
+          "preserved": 1329
+        },
+        "changes": {
+          "attribute_dropped": 3506
+        },
+        "post_import_issues": {},
+        "accepted_source_issues": {}
+      }
+    }
+  }
+}

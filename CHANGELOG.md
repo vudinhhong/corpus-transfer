@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.1 – 2026-12-16
+
+No change to the code. The result files of the runs reported in the paper (E1, E2 on synthetic and
+real corpora, E3, E4 up to 50,000 documents, `environment.json`) are now in `experiments/results/`,
+so they are archived with the release. `benchmarks/results/scaling.json` is replaced by the run that
+goes to 50,000 documents.
+
 ## 0.2.0 – 2026-12-15
 
 The conversion and verification core is unchanged since 0.1.0; this release is about the web

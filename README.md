@@ -28,7 +28,7 @@ relation, shifted offsets, changed text), and traces every finding back to a doc
 ## Install
 
 ```bash
-pip install "corpus-transfer[all] @ git+https://github.com/vudinhhong/corpus-transfer@v0.2.0"
+pip install "corpus-transfer[all] @ git+https://github.com/vudinhhong/corpus-transfer@v0.2.1"
 # or, from a checkout: pip install -e ".[dev]"
 # or with Docker
 docker build -f docker/Dockerfile --target cli -t corpus-transfer .
@@ -122,9 +122,10 @@ the fault-injection benchmark and regenerates the capability matrix. Benchmark r
 ### Experiments
 
 `make integration-up && make experiments` runs, in Docker against Label Studio 1.23.0 and INCEpTION 42.6:
-E1 nine public BRAT corpora through both tools, E2 fault injection (synthetic and real corpora, three
+E1 the nine example corpora of BRAT through both tools, E2 fault injection (synthetic and real corpora, three
 baselines), E3 comparison with medkit's BRAT converter, E4 scaling to 50,000 documents, and the
-figures. Scripts: `experiments/`; results and figures are written to `docker/data/experiments/`.
+figures. Scripts: `experiments/`; results of the reported runs: [experiments/results/](experiments/results/)
+(new runs write to `docker/data/experiments/`).
 
 ## Contributing
 
@@ -136,6 +137,6 @@ New formats are adapters registered through the `corpus_transfer.adapters` entry
 Please cite the archived software with its concept DOI and the version you used:
 
 > D.-H. Vu, C.-Q. Dung, A.-C. Le. *corpus-transfer: mapping-aware conversion and post-import verification of
-> annotated text corpora* (v0.2.0). Zenodo, 2026. https://doi.org/10.5281/zenodo.25183025
+> annotated text corpora* (v0.2.1). Zenodo, 2026. https://doi.org/10.5281/zenodo.25183025
 
 The concept DOI always points to the latest release. See also [CITATION.cff](CITATION.cff).

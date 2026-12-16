@@ -1,0 +1,486 @@
+{
+  "synthetic (vi)": {
+    "stats": {
+      "benign: ids reassigned + reordered": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "benign: document id dropped": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "drop span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "shift span boundary": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "relabel span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "duplicate span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "reverse relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "rewire relation endpoint": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 197,
+        "b3_rawdiff": 200
+      },
+      "relabel relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "drop relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "insert character in text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "NFD -> NFC text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "CRLF -> LF text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "UTF-16 offsets": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      }
+    },
+    "corpus": {
+      "documents": 300,
+      "spans": 1782,
+      "relations": 1035
+    },
+    "seed": 13,
+    "median_verify_ms": 0.20442801178433
+  },
+  "BioNLP-ST'11 REL": {
+    "stats": {
+      "benign: ids reassigned + reordered": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "benign: document id dropped": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "drop span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "shift span boundary": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 195,
+        "b1_counts": 0,
+        "b2_strings": 200,
+        "b3_rawdiff": 200,
+        "reported_instead: RELATION_ENDPOINT_MISMATCH + SPAN_MISSING + SPAN_UNEXPECTED": 2,
+        "reported_instead: SPAN_MISSING + SPAN_UNEXPECTED": 3
+      },
+      "relabel span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "duplicate span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "reverse relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "rewire relation endpoint": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 183,
+        "b3_rawdiff": 200
+      },
+      "relabel relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "drop relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "insert character in text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      }
+    },
+    "corpus": {
+      "documents": 20,
+      "spans": 452,
+      "relations": 44
+    },
+    "seed": 13,
+    "median_verify_ms": 0.21856999956071377
+  },
+  "CoNLL'06 pt": {
+    "stats": {
+      "benign: ids reassigned + reordered": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "benign: document id dropped": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "drop span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "shift span boundary": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 121,
+        "b1_counts": 0,
+        "b2_strings": 200,
+        "b3_rawdiff": 200,
+        "reported_instead: RELATION_ENDPOINT_MISMATCH + SPAN_MISSING + SPAN_UNEXPECTED": 79
+      },
+      "relabel span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "duplicate span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "reverse relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "rewire relation endpoint": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 198,
+        "b3_rawdiff": 200
+      },
+      "relabel relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "drop relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "insert character in text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      }
+    },
+    "corpus": {
+      "documents": 20,
+      "spans": 4759,
+      "relations": 4559
+    },
+    "seed": 13,
+    "median_verify_ms": 3.2062919926829636
+  },
+  "TDT (Finnish)": {
+    "stats": {
+      "benign: ids reassigned + reordered": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "benign: document id dropped": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "drop span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "shift span boundary": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 168,
+        "b1_counts": 0,
+        "b2_strings": 200,
+        "b3_rawdiff": 200,
+        "reported_instead: RELATION_ENDPOINT_MISMATCH + SPAN_MISSING + SPAN_UNEXPECTED": 32
+      },
+      "relabel span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "duplicate span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "reverse relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "rewire relation endpoint": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 199,
+        "b3_rawdiff": 200
+      },
+      "relabel relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "drop relation": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "insert character in text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      }
+    },
+    "corpus": {
+      "documents": 6,
+      "spans": 1165,
+      "relations": 1169
+    },
+    "seed": 13,
+    "median_verify_ms": 5.286276020342484
+  },
+  "NCBI disease": {
+    "stats": {
+      "benign: ids reassigned + reordered": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "benign: document id dropped": {
+        "trials": 200,
+        "tool_detected": 0,
+        "tool_false_alarm": 0,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      },
+      "drop span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "shift span boundary": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 191,
+        "b1_counts": 0,
+        "b2_strings": 200,
+        "b3_rawdiff": 200,
+        "reported_instead: SPAN_MISSING + SPAN_UNEXPECTED": 9
+      },
+      "duplicate span": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 200,
+        "b2_strings": 200,
+        "b3_rawdiff": 200
+      },
+      "insert character in text": {
+        "trials": 200,
+        "tool_detected": 200,
+        "tool_diagnosed": 200,
+        "b1_counts": 0,
+        "b2_strings": 0,
+        "b3_rawdiff": 200
+      }
+    },
+    "corpus": {
+      "documents": 20,
+      "spans": 226,
+      "relations": 0
+    },
+    "seed": 13,
+    "median_verify_ms": 0.16269797924906015
+  }
+}
